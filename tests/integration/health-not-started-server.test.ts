@@ -91,7 +91,7 @@ describe("shamela_health over the protocol when the backend cannot be built", ()
     it("every other tool still fails, and says why", async () => {
         // The fix must not have quietly made unrelated tools pretend to work.
         const r = (await client.callTool({
-            name: "shamela_search_pages",
+            name: "shamela_search",
             arguments: { query: "الكلام" },
         })) as { isError?: boolean; content?: Array<{ type: string; text?: string }> };
         expect(r.isError).toBe(true);

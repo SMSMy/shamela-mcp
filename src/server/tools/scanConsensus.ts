@@ -48,45 +48,38 @@ import { num, pick } from "../i18n/labels.js";
 import { scanConsensusLabels } from "../i18n/tools/scanConsensus.js";
 
 export const scanConsensusInputShape = {
-    question: z
-        .string()
-        .min(2)
-        .describe(
-            "The subject whose dispute is being located — «المسح على الخفين», «الاستصناع», «بيع الوفاء». One to three words; it is required NEAR each formula, not merely on the same page.",
-        ),
+    question: z.string().min(2).describe("Subject to scan (1-3 words)."),
     families: z
         .array(z.enum(["ijmaa", "khilaf"]))
         .optional()
-        .describe("Limit to the agreement formulas ('ijmaa') or the disagreement formulas ('khilaf'). Default: both."),
+        .describe("Formula families: ijmaa, khilaf."),
     formulas: z
         .array(z.string())
         .optional()
-        .describe("Run only these formulas, written exactly as the lexicon has them («لا خلاف», «روايتان»). Overrides `families`. Fewer formulas, faster sweep."),
+        .describe("Explicit formula list (overrides families)."),
     distance: z
         .number()
         .int()
         .min(1)
         .max(50)
         .default(15)
-        .describe("Words allowed between the formula and the subject (1–50, default 15). Wider finds more and means less."),
+        .describe("Max words between formula and subject (1-50, default 15)."),
     search_in: z
         .array(z.enum(["body", "foot", "comment"]))
         .default(["body"])
-        .describe(
-            "Default is the matn alone. A formula in an editor's footnote is the editor declaring the consensus, not the author — a different kind of evidence, so 'foot' is opt-in.",
-        ),
+        .describe("Sections to scan (default body)."),
     witnesses: z
         .number()
         .int()
         .min(0)
         .max(5)
         .default(2)
-        .describe("Pages to quote per formula (0–5, default 2). The witnesses are the evidence; the counts are only where to look."),
+        .describe("Witness pages per formula (0-5, default 2)."),
     scope: z
         .object(ScopeInputShape)
         .strict()
         .optional()
-        .describe("Restrict to books/authors/categories/madhhab/period. A madhhab scope answers 'where does THIS school locate the dispute'."),
+        .describe("Scope filter."),
     ...ResponseFormatInput,
 };
 export const scanConsensusInput = z.object(scanConsensusInputShape).strict();
@@ -212,7 +205,9 @@ export async function runScanConsensus(
         const resolved = new CatalogScope(catalog).resolveBookIds(scopeInput);
         if (resolved.book_ids.length === 0) throw emptyScope(resolved.diagnostics);
         scopeBookKeys = resolved.book_ids.map(String);
-        searchedBooks = resolved.book_ids.length;
+        // A scope resolves against the catalogue, which includes books not on
+        // disk; only downloaded ones could be searched/read.
+        searchedBooks = resolved.book_ids.filter((id) => catalog.isDownloaded(id)).length;
     }
 
     const L = pick(scanConsensusLabels);

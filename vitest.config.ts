@@ -6,6 +6,11 @@ export default defineConfig({
         environment: "node",
         include: ["tests/**/*.test.ts"],
         exclude: ["tests/smoke.ts", "tests/benchmark.ts", "node_modules", "dist"],
+        // Query logging is opt-in; keep tests from writing to the host's
+        // home directory even if a test forgets to set the flag.
+        env: {
+            SHAMELA_QUERY_LOG: "0",
+        },
         // Lucene queries can be slow on first run; the JVM cold-start is in beforeAll.
         testTimeout: 30_000,
         hookTimeout: 60_000,

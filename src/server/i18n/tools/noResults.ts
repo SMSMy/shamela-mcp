@@ -45,7 +45,7 @@ export const noResultsLabels: Slice<{
     ar: {
         heading: "**لا نتائج — والسبب غالبًا أحد هذه:**",
         notDownloaded:
-            "لا يُبحث إلا في نصوص الكتب المنزَّلة على هذا الجهاز، وهي بعض فهرس الشاملة لا كلّه؛ فإن كنت تنتظر هذا الكلام في كتابٍ بعينه فاسأل عنه بـ shamela_suggest_download ليتبيّن أمنزَّلٌ هو أم معروضٌ للتنزيل، أو استعرض ما عندك بـ shamela_list_downloaded_books.",
+            "لا يُبحث إلا في نصوص الكتب المنزَّلة على هذا الجهاز، وهي بعض فهرس الشاملة لا كلّه؛ فإن كنت تنتظر هذا الكلام في كتابٍ بعينه فاسأل عنه بـ shamela_suggest_download ليتبيّن أمنزَّلٌ هو أم معروضٌ للتنزيل، أو استعرض ما عندك بـ shamela_list_books.",
         widenScope: (books) =>
             `البحث محصور بـ ${books} كتابًا؛ فوسّع النطاق أو احذفه ليشمل المكتبة المنزَّلة كلها.`,
         tryMorphology:
@@ -53,27 +53,27 @@ export const noResultsLabels: Slice<{
         fewerWords:
             "كل كلمات البحث يجب أن تجتمع في صفحة واحدة؛ فاحذف العامّ منها وأبقِ أدلَّها على المسألة.",
         phraseLoosen:
-            "بحث العبارة يشترط تتابع الكلمات؛ فجرّب `mode='near'` مع `distance` أوسع ليكفي تقاربها، ثم shamela_search_pages إن كفاك اجتماعها في الصفحة على أي ترتيب.",
+            "بحث العبارة يشترط تتابع الكلمات؛ فجرّب `mode='near'` مع `distance` أوسع ليكفي تقاربها، ثم shamela_search(mode='pages') إن كفاك اجتماعها في الصفحة على أي ترتيب.",
         booleanLoosen:
             "احذف حدًّا من `all_of` أو انقله إلى `any_of`؛ فحدٌّ واحد لا يوجد يُفرِغ التقاطع كله. وراجع `none_of` فقد يكون هو المستبعِد.",
         exactNoCandidates:
-            "لم تُوجد صفحة مرشَّحة أصلًا، فالمسألة في وجود اللفظ لا في ضبطه؛ فابدأ بـ shamela_search_pages ثم ضيِّق.",
+            "لم تُوجد صفحة مرشَّحة أصلًا، فالمسألة في وجود اللفظ لا في ضبطه؛ فابدأ بـ shamela_search ثم ضيِّق.",
         exactTooStrict:
-            "اللفظ موجود في المكتبة لكن لا بالصورة التي طلبت ضبطها؛ فأرخِ إحدى رايات `preserve` (التشكيل أو الهمز أو الأرقام)، أو انسخ اللفظ كما هو مثبت في المطبوع.",
+            "اللفظ موجود في المكتبة لكن لا بالصورة التي طلبت ضبطها؛ فأرخِ إحدى رايات `options.preserve_*` (التشكيل أو الهمز أو الأرقام)، أو انسخ اللفظ كما هو مثبت في المطبوع.",
         titlesUntitled:
-            "كثير من الكتب التراثية فصولها غير معنونة، فقد لا يكون للفصل عنوان في الفهرس أصلًا؛ فابحث في متن الكتاب نفسه بـ shamela_search_pages محصورًا بـ `scope.book_ids`.",
+            "كثير من الكتب التراثية فصولها غير معنونة، فقد لا يكون للفصل عنوان في الفهرس أصلًا؛ فابحث في متن الكتاب نفسه بـ shamela_search محصورًا بـ `scope.book_ids`.",
         hadithFragment:
-            "اقتصر على أدلّ قطعة من المتن؛ فألفاظ الحديث تختلف بالرواية، والبحث يشترط اجتماع كل الكلمات في صفحة واحدة. ثم جرّب shamela_search_phrase بالقطعة نفسها.",
+            "اقتصر على أدلّ قطعة من المتن؛ فألفاظ الحديث تختلف بالرواية، والبحث يشترط اجتماع كل الكلمات في صفحة واحدة. ثم جرّب shamela_search(mode='phrase') بالقطعة نفسها.",
         headingCatalogue: "**لا نتائج — والبحث هنا في الفهرس كلّه لا في المنزَّل وحده:**",
         booksAdvice:
-            "فليس الاسم في الفهرس بهذا الرسم؛ جرّب كلمة واحدة دالّة من العنوان، أو اسم المؤلف بدل العنوان، أو أسقط أداة التعريف، أو استعمل shamela_resolve.",
+            "فليس الاسم في الفهرس بهذا الرسم؛ جرّب كلمة واحدة دالّة من العنوان، أو اسم المؤلف بدل العنوان، أو أسقط أداة التعريف، أو استعمل shamela_find.",
         authorsAdvice:
-            "فليس الاسم في فهرس المؤلفين بهذا الرسم؛ جرّب النسبة وحدها أو الكنية، أو أسقط أداة التعريف، أو استعمل shamela_resolve(type='author').",
+            "فليس الاسم في فهرس المؤلفين بهذا الرسم؛ جرّب النسبة وحدها أو الكنية، أو أسقط أداة التعريف، أو استعمل shamela_find(target='authors').",
     },
     en: {
         heading: "**No results — most often one of these:**",
         notDownloaded:
-            "Only the text of books downloaded on this machine is searched, and that is a part of Shamela's catalogue, not all of it. If you expected this wording in a particular book, ask shamela_suggest_download whether it is downloaded or merely offered for download, or list what you do have with shamela_list_downloaded_books.",
+            "Only the text of books downloaded on this machine is searched, and that is a part of Shamela's catalogue, not all of it. If you expected this wording in a particular book, ask shamela_suggest_download whether it is downloaded or merely offered for download, or list what you do have with shamela_list_books.",
         widenScope: (books) =>
             `The search was restricted to ${books} ${books === "1" ? "book" : "books"}; widen the scope or drop it to cover the whole downloaded library.`,
         tryMorphology:
@@ -81,22 +81,22 @@ export const noResultsLabels: Slice<{
         fewerWords:
             "Every word of the query has to occur on one and the same page. Drop the common words and keep the one or two that are distinctive.",
         phraseLoosen:
-            "Phrase search requires the words to be consecutive. Try `mode='near'` with a larger `distance` so proximity is enough, then shamela_search_pages if their merely being on the same page will do.",
+            "Phrase search requires the words to be consecutive. Try `mode='near'` with a larger `distance` so proximity is enough, then shamela_search(mode='pages') if their merely being on the same page will do.",
         booleanLoosen:
             "Drop a term from `all_of` or move it to `any_of`: one absent term empties the whole intersection. And check `none_of` — it may be what is excluding everything.",
         exactNoCandidates:
-            "No candidate page was found at all, so the question is whether the wording occurs, not how it is voweled. Start with shamela_search_pages and tighten afterwards.",
+            "No candidate page was found at all, so the question is whether the wording occurs, not how it is voweled. Start with shamela_search and tighten afterwards.",
         exactTooStrict:
-            "The wording is in the library, but not in the form you asked to be preserved. Relax one of the `preserve` flags (diacritics, hamza, digits), or copy the wording exactly as the printed edition has it.",
+            "The wording is in the library, but not in the form you asked to be preserved. Relax one of the `options.preserve_*` flags (diacritics, hamza, digits), or copy the wording exactly as the printed edition has it.",
         titlesUntitled:
-            "In many classical works the chapters are untitled, so the chapter may have no indexed title at all. Search the book's text instead, with shamela_search_pages restricted by `scope.book_ids`.",
+            "In many classical works the chapters are untitled, so the chapter may have no indexed title at all. Search the book's text instead, with shamela_search restricted by `scope.book_ids`.",
         hadithFragment:
-            "Keep only the most distinctive fragment of the matn: hadith wording differs from one riwaya to another, and the search requires every word on one page. Then try shamela_search_phrase with that same fragment.",
+            "Keep only the most distinctive fragment of the matn: hadith wording differs from one riwaya to another, and the search requires every word on one page. Then try shamela_search(mode='phrase') with that same fragment.",
         headingCatalogue: "**No results — and this searches the whole catalogue, not only what is downloaded:**",
         booksAdvice:
-            "So the name is not in the catalogue as spelled. Try one distinctive word of the title, or the author's name instead of the title, or drop the definite article, or use shamela_resolve.",
+            "So the name is not in the catalogue as spelled. Try one distinctive word of the title, or the author's name instead of the title, or drop the definite article, or use shamela_find.",
         authorsAdvice:
-            "So the name is not in the author index as spelled. Try the nisba alone or the kunya, or drop the definite article, then shamela_resolve(type='author').",
+            "So the name is not in the author index as spelled. Try the nisba alone or the kunya, or drop the definite article, then shamela_find(target='authors').",
     },
 };
 

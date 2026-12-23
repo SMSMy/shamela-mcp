@@ -31,7 +31,7 @@ public final class SearchBooks {
             boolean morphology,
             boolean wildcards
     ) throws IOException {
-        Normalize.QueryTokens parsed = Normalize.normalizeQueryDetailed(rawQuery, Normalize.Variant.PAGE);
+        Normalize.QueryTokens parsed = Normalize.normalizeQueryDetailed(rawQuery, Normalize.Variant.PAGE, wildcards);
         List<String> tokens = parsed.tokens();
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("query", rawQuery == null ? "" : rawQuery);
@@ -43,16 +43,24 @@ public final class SearchBooks {
             envelope.put("total_hits", 0);
             envelope.put("returned", 0);
             envelope.put("has_more", false);
+            Map<String, Object> emptyCoverage = new LinkedHashMap<>();
+            emptyCoverage.put("by_book_key", new LinkedHashMap<>());
+            emptyCoverage.put("total_seen", 0);
+            emptyCoverage.put("basis", "all_results");
+            envelope.put("coverage", emptyCoverage);
             envelope.put("results", List.of());
             return envelope;
         }
 
         // book/ docs use field name "body" for the searchable concatenation
         // (book_name + author_names + bibliography), per spec §1.3.
-        // Note: scope filtering by book_key on the book index is unusual but works:
-        // book index docs have a `book` ord field equal to book_id; we filter by `id`
-        // which is stored as the bare book_id string.
-        Query q = QueryBuilder.build(tokens, List.of("body"), wildcards, morphology, morphologyAnalyzer, null);
+        // The live index stores the book id in `book` (numeric doc-values) and
+        // ALSO indexes the same value in `id` (DOCS only, string term). That
+        // makes scoped filtering a native term-set clause rather than a
+        // post-fetch filter, so total_hits, paging and coverage are exact even
+        // when the scope matches only a handful of books.
+        Query q = QueryBuilder.build(
+                tokens, List.of("body"), wildcards, morphology, morphologyAnalyzer, scopeBookKeys, "id");
         IndexSearcher searcher = indexCache.searcher(INDEX);
         StoredFields stored = indexCache.storedFields(INDEX);
 
@@ -62,20 +70,10 @@ public final class SearchBooks {
         int fetch = Math.min(safeOffset + safeMax, SearchPages.PAGE_CEILING);
         TopDocs top = searcher.search(q, fetch);
 
-        // Optional scope filter applied post-fetch since book/ index doesn't have book_key.
-        java.util.Set<Integer> scopeIds = null;
-        if (scopeBookKeys != null && !scopeBookKeys.isEmpty()) {
-            scopeIds = new java.util.HashSet<>();
-            for (String k : scopeBookKeys) {
-                try { scopeIds.add(Integer.parseInt(k)); } catch (NumberFormatException ignore) {}
-            }
-        }
-
         Coverage coverage = new Coverage();
-        // Only a scope-free search can be counted over every match: the scope
-        // here is applied after the fetch, so a full pass would count books the
-        // caller asked to leave out.
-        boolean fullCoverage = scopeIds == null && coverage.collectAll(searcher, q);
+        // The scope is inside the Lucene query, so counting every match now
+        // counts exactly what the caller asked about.
+        boolean fullCoverage = coverage.collectAll(searcher, q);
 
         // A root search matches «الصابرين» for «صبر»; the root itself is not in
         // the bibliography, so the literal highlighter finds nothing there.
@@ -93,7 +91,6 @@ public final class SearchBooks {
             int bookId;
             try { bookId = Integer.parseInt(idField.trim()); }
             catch (NumberFormatException e) { continue; }
-            if (scopeIds != null && !scopeIds.contains(bookId)) continue;
 
             if (!fullCoverage) coverage.recordBookKey(idField);
 

@@ -14,8 +14,8 @@ export const searchHadithLabels: Slice<{
     unreadableHit: string;
     /** Marks a takhrij book already present in the local library. */
     downloadedTag: string;
-    /** Shown when no page in the window carried a service key. */
-    noKeys: string;
+    /** Shown when text matches exist but takhrij is empty (no key linkage in hadeeth.db). */
+    noTakhrij: string;
     /**
      * Which field a snippet came from. The hashiya is the editor's or
      * commentator's speech, never the author's, and a hit that exists only
@@ -35,8 +35,8 @@ export const searchHadithLabels: Slice<{
         downloadedTag: " (منزَّل)",
         matnLabel: "المتن:",
         hashiyaLabel: "الحاشية (كلام المحقِّق لا المصنِّف):",
-        noKeys:
-            "_لا توجد مفاتيح خدمة على الصفحات المطابقة (شائع في كتب الفقه/الأصول)؛ انظر التخريج المطبوع في المقتطفات أعلاه._",
+        noTakhrij:
+            "لا يوجد ربط مفاتيح حديث في قاعدة البيانات «hadeeth.db» لهذه المواضع رغم وجود نتائج نصية؛ راجع التخريج المطبوع في المقتطفات أعلاه إن وُجد.",
     },
     en: {
         heading: (query) => `Hadith search: "${query}"`,
@@ -49,8 +49,8 @@ export const searchHadithLabels: Slice<{
         downloadedTag: " (downloaded)",
         matnLabel: "Matn:",
         hashiyaLabel: "Hashiya (the editor's words, not the author's):",
-        noKeys:
-            "_No service keys on the matching pages (common in fiqh and usul books); see the printed takhrij in the snippets above._",
+        noTakhrij:
+            "No hadith-key linkage exists in hadeeth.db for these loci despite the text matches; check the printed takhrij in the snippets above if present.",
     },
 };
 

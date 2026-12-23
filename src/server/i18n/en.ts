@@ -15,24 +15,11 @@ import type { Messages } from "./ar.js";
 import { guideEn } from "./guide.en.js";
 
 export const en: Messages = {
-    instructions: `You are connected to the user's local Maktabah al-Shamela library, read-only. Observe the following:
-- Never attribute a text to a book unless it actually came back from a tool result; never complete texts or chains of transmission from your own knowledge.
-- Always distinguish the main text (matn / body) from the footnote (hashiya / foot); a footnote is the editor's or commentator's words, not the author's, so do not attribute it to him.
-- When citing, use shamela_get_citation, and state when the page numbering is Shamela's own automatic count rather than the printed edition's.
-- Never invent publication data (publisher, edition, editor) that is not there; if it is missing, say so.
-- Search covers only the books downloaded on the user's machine; no results may mean the book is not downloaded rather than that nothing matches.
-- For an exact consecutive phrase, or two words near each other, use shamela_search_phrase rather than shamela_search_pages.
-- Do not flood the user with long text: get_page splits the body (body_part / body_total_parts / body_has_more), and get_pages_range and get_book_section stop at a size budget and return next_start_page_id; when a text runs long, present it in parts or ask the user how they want it (see the _display field).
-- The library is heavily categorised (41 categories; tafsir alone is spread across categories 3, 4 and 5), so narrow searching and browsing with the right category_id.
-- For tafsir: get_tafseer_of_aya uses Shamela's curated index alone, which covers few books; start with shamela_list_tafsirs_for_aya, which adds an index built from the books' own chapter headings and so reaches most of the user's downloaded tafsirs, then shamela_get_tafseer_texts to fetch the texts in one call, attributed.
-- Never rule a hadith sound or weak on your own authority; report only a ruling that came back in a tool result (such as an editor's takhrij in a footnote), attributed to whoever made it.
-- Before searching a question: make sure of how it is phrased and what it is called by the specialists, separate what is known from what is asked, and ask the user for clarification when the question is ambiguous.
-- When comparing the schools of law: search each school's category separately, never one category for all, so that nothing is attributed to a school whose own books were not searched.
-- Neutrality on preference: present the schools' positions attributed, with their evidence, and do not adjudicate between them unless the user asks.
-- Trace to the original source: when a text you found is quoted at second hand — a passage in an editor's footnote, an attribution inside a commentary — say so, and point the researcher at the original: check its status with shamela_suggest_download (downloaded, so read it directly; offered, so it can be fetched and the search continued there; or not in Shamela, so it must be sought in sources outside it), and prefer reading the original over relying on the quotation wherever possible.
-- Distinguish three things in what you present: text quoted verbatim (in quotation marks), your own summary of the author's words, and your own inference — and label the third as yours.
-- In classical books whose chapters are untitled (their tables of contents repeat "fasl" with no headings), do not rely on get_toc alone to navigate; combine it with page reads.
-- shamela_guide shows the extension's user guide when the user asks what it can do or how to use it (even loosely, as in "what can you do?").`,
+    instructions: `Connected to the user's local Maktabah al-Shamela library (read-only): attribute only texts returned by tools, distinguish matn (body) from footnote (foot), and cite with shamela_get_citation.
+Load detailed research rules on demand via shamela_guide (section="rules") or shamela_skill; use shamela_search (with mode) for page text, shamela_read for pages/chapters, shamela_find for catalogues, shamela_tafsir, shamela_quran, and shamela_hadith.`,
+
+    compactInstructions: `Connected to the user's local Maktabah al-Shamela library (read-only) in compact mode: call shamela_describe to discover tools, then shamela_call to run them.
+Attribute only texts returned by tools, distinguish matn from footnote, cite with shamela_get_citation, and load detailed rules via shamela_guide when needed.`,
 
     schemaDoc: `# Shamela data model (a summary for developers)
 - **master.db**: the index of books, authors and categories. Table \`book\`: book_id, book_name, book_category, book_date, authors, major_ondisk (the book is downloaded).
@@ -53,41 +40,32 @@ export const en: Messages = {
         "The researcher skill texts are not embedded in this server build (the host supplied none at registration); install the official extension bundle, or use shamela_guide for the user-facing guide instead.",
 
     toolTitles: {
-        shamela_search_pages: "Search inside books (matn + footnotes)",
+        shamela_search: "Search inside books",
         shamela_search_titles: "Search chapter headings",
-        shamela_search_books: "Search the book catalogue",
-        shamela_search_authors: "Search the author catalogue",
-        shamela_get_page: "Read a page",
+        shamela_read: "Read pages and chapters",
         shamela_get_toc: "Read a book's table of contents",
-        shamela_get_book: "Book details",
+        shamela_find: "Find books and authors in the catalogues",
+        shamela_get_book: "Book details and volumes",
         shamela_get_author: "Author details",
         shamela_list_categories: "List categories",
-        shamela_resolve: "Pin down which book or author is meant",
-        shamela_get_pages_range: "Read a range of pages",
-        shamela_get_book_section: "Read a chapter",
+        shamela_list_books: "List books and filter by period",
         shamela_get_citation: "Build a citation",
-        shamela_search_quran: "Search the Qur'an",
-        shamela_get_aya: "Read a verse",
-        shamela_get_tafseer_of_aya: "Tafsir of a verse",
-        shamela_get_books_for_hadith: "Books containing a hadith",
-        shamela_list_downloaded_books: "List downloaded books",
-        shamela_get_book_parts: "A book's volumes",
-        shamela_get_page_services: "What a page is linked to",
-        shamela_search_phrase: "Exact-phrase and proximity search",
-        shamela_search_hadith: "Find a hadith by its wording",
+        shamela_quran: "Qur'an search and verses",
+        shamela_tafsir: "Tafsir texts and coverage",
+        shamela_hadith: "Hadith search and citations",
         shamela_health: "Check the Shamela server",
-        shamela_search_exact: "Exact search (diacritics, hamza, digits)",
-        shamela_search_boolean: "Boolean search (and / or / not)",
         shamela_root_stats: "How far a root reaches in the library",
-        shamela_books_by_period: "Books by period (dating and death)",
-        shamela_list_tafsirs_for_aya: "Tafsir coverage of a verse",
-        shamela_get_tafseer_texts: "Read the tafsirs of a verse",
         shamela_guide: "How to use this extension",
         shamela_skill: "Built-in researcher skill",
         shamela_verify_quote: "Check a quotation against its page",
         shamela_scan_consensus: "Find where a question is settled or disputed",
         shamela_research_scope: "Coverage receipt across the four schools",
         shamela_suggest_download: "Find a book you do not have",
+    },
+
+    compactToolTitles: {
+        shamela_describe: "Describe library tools (compact mode)",
+        shamela_call: "Call a library tool (compact mode)",
     },
 
     resources: {
@@ -102,6 +80,10 @@ export const en: Messages = {
         guide: {
             title: "How to use this extension",
             description: "A user's guide: every tool with example requests in plain language, and research tips.",
+        },
+        rules: {
+            title: "Research and attribution rules",
+            description: "Detailed rules for searching, attribution, and citation (read on demand).",
         },
         schema: { title: "Shamela data model", description: "A short description of Shamela's data layout, for developers." },
         status: { title: "Shamela server status", description: "Self-check: version, counters, and whether the library reads." },
@@ -132,7 +114,7 @@ export const en: Messages = {
         serviceKeyNotFound: (service: string, key: number) =>
             `No books are indexed for key ${key} in the ${service} service.`,
         serviceEmpty: (service: string) =>
-            `The ${service} service index is empty on this machine — no book is enrolled in it, so NO key can resolve, whichever you try. Download musnad hadith collections from the Shamela app to build it, or rely on the printed takhrij in the books' footnotes via shamela_search_hadith.`,
+            `The ${service} service index is empty on this machine — no book is enrolled in it, so NO key can resolve, whichever you try. Download musnad hadith collections from the Shamela app to build it, or rely on the printed takhrij in the books' footnotes via shamela_hadith.`,
     },
 
     startup: {

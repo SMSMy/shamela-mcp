@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 
 import { OUTPUT_SCHEMAS } from "../../src/server/outputSchemas.js";
+import { FULL_TOOL_NAMES } from "../../src/server/register.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, "manifest.json"), "utf8")) as {
@@ -26,10 +27,9 @@ const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, "manifest.json")
     prompts?: unknown[];
 };
 
-/** Tool names the server registers, read from the source rather than run. */
+/** Tool names the server registers, read from the live registry. */
 function registeredToolNames(): string[] {
-    const src = fs.readFileSync(path.join(repoRoot, "src", "server", "register.ts"), "utf8");
-    return [...src.matchAll(/server\.registerTool\(\s*\n?\s*"(shamela_[a-z_]+)"/g)].map((m) => m[1]!);
+    return [...FULL_TOOL_NAMES];
 }
 
 describe("manifest ↔ server", () => {

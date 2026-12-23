@@ -42,13 +42,18 @@ describe("Arabic normalization (real JVM + real index)", () => {
         helper = await getHelper();
     });
 
-    async function searchPages(query: string, scoped: boolean, max = 5): Promise<SearchEnvelope> {
+    async function searchPages(
+        query: string,
+        scoped: boolean,
+        max = 5,
+        options: Record<string, unknown> = {},
+    ): Promise<SearchEnvelope> {
         return helper.request<SearchEnvelope>("search_pages", {
             query,
             ...(scoped ? { scope_book_keys: [String(FIXTURE_BOOK_ID)] } : {}),
             max_results: max,
             offset: 0,
-            options: {},
+            options,
         });
     }
 
@@ -104,6 +109,32 @@ describe("Arabic normalization (real JVM + real index)", () => {
                 expect(env.total_hits).toBe(expectedHits);
             },
         );
+    });
+
+    describe("punctuation inside a query separates words", () => {
+        it.each([
+            ["الكلام.", "الكلام"],
+            ["«الكلام،»", "الكلام"],
+            ["«حكم،»", "حكم"],
+        ])("query %j matches the bare word %j", async (query, plain) => {
+            const bare = await searchPages(plain, true, 5);
+            expect(bare.total_hits).toBeGreaterThan(0);
+            const punctuated = await searchPages(query, true, 5);
+            expect(punctuated.total_hits).toBe(bare.total_hits);
+            expect(punctuated.normalized_tokens).toEqual([normalizeArabic(plain)]);
+        });
+
+        it("keeps diacritics attached to the word instead of splitting it", async () => {
+            const env = await searchPages("الكَلام", true, 5);
+            expect(env.normalized_tokens).toEqual([normalizeArabic("الكلام")]);
+            expect(env.total_hits).toBeGreaterThan(0);
+        });
+
+        it("preserves * and ? only when wildcards is enabled", async () => {
+            const env = await searchPages("الكلا*", true, 1, { wildcards: true });
+            expect(env.normalized_tokens).toEqual(["الكلا*"]);
+            expect(env.total_hits).toBeGreaterThan(0);
+        });
     });
 
     describe("snippets survive normalization", () => {

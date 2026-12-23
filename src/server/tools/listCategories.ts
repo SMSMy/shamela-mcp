@@ -7,16 +7,8 @@ import { num, pick } from "../i18n/labels.js";
 import { listCategoriesLabels } from "../i18n/tools/listCategories.js";
 
 export const listCategoriesInputShape = {
-    include_counts: z
-        .boolean()
-        .default(true)
-        .describe("If true (default), include book_count for each category. Costs nothing — counts are precomputed."),
-    downloaded_only: z
-        .boolean()
-        .default(false)
-        .describe(
-            "If true, list only categories where the user has at least one book downloaded locally. Useful to see where this install's library is concentrated across the 41 categories.",
-        ),
+    include_counts: z.boolean().default(true).describe("Include book counts (default true)."),
+    downloaded_only: z.boolean().default(false).describe("Only categories with downloaded books."),
     ...ResponseFormatInput,
 };
 export const listCategoriesInput = z.object(listCategoriesInputShape).strict();

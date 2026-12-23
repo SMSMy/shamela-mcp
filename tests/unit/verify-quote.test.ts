@@ -15,6 +15,7 @@ import {
     differencesBetween,
     longestSharedRun,
     partialThreshold,
+    quoteInContext,
     quoteWords,
     windowStarts,
 } from "../../src/server/tools/verifyQuote.js";
@@ -153,5 +154,25 @@ describe("the quotation's own words, with their places", () => {
     it("tokenises exactly as the index does", () => {
         const s = "قال ابن قدامة في المغني";
         expect(quoteWords(s).map((w) => w.token)).toEqual(tokenizeArabic(s));
+    });
+});
+
+describe("the matching context around a quotation", () => {
+    it("locates the quote after LOOSE punctuation and digit normalization", () => {
+        const page =
+            "مقدمة طويلة للاختبار ".repeat(40) +
+            "الصفحة ٢٥٥ من الكتاب، وفيها حكم مهم." +
+            " خاتمة ".repeat(40);
+        const snippet = quoteInContext(page, "الصفحة 255 من الكتاب");
+        expect(snippet).toContain("الصفحة ٢٥٥");
+        expect(snippet.length).toBeLessThan(page.length);
+        expect(snippet).not.toMatch(/^مقدمة طويلة/);
+    });
+
+    it("warns when the matching position cannot be found instead of showing the head silently", () => {
+        const page = "مقدمة الصفحة " + "ا".repeat(400);
+        const snippet = quoteInContext(page, "كلمة غير موجودة", (head) => `WARN: ${head}`);
+        expect(snippet).toMatch(/^WARN:/);
+        expect(snippet).toContain("مقدمة الصفحة");
     });
 });

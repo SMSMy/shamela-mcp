@@ -29,7 +29,7 @@ export const researchScopeLabels: Slice<{
         notDownloaded: string;
         silentMeansSilent: string;
         oneWording: string;
-        sampled: (terms: string[]) => string;
+        sampled: (items: Array<{ term: string; counted: string; total: string }>) => string;
     };
 }> = {
     ar: {
@@ -47,7 +47,7 @@ export const researchScopeLabels: Slice<{
             found: "موجود",
             silent: "**سكوت** — بُحثت كتبه ولم تنطق",
             not_searched: "**خارج النطاق** — كتبه عندك والنطاقُ لم يشملها",
-            cannot_tell: "**لا يُدرى** — لا كتب له عندك",
+            cannot_tell: "**لا يُدرى** — لا كتب له عندك أو لم تستوفِ العيّنة",
         },
         outsideRow: "خارج المذاهب الأربعة",
         outsideNote:
@@ -64,8 +64,8 @@ export const researchScopeLabels: Slice<{
                 "و«السكوت» هنا سكوتُ ما عندك من كتب المذهب عن هذا اللفظ بعينه — لا سكوتُ المذهب عن المسألة؛ فقد يعبّر عنها بلفظٍ آخر، فجرّب مرادفاته في `synonyms`.",
             oneWording:
                 "قِيس اللفظ الواحد وحده. والمذهب الذي يسمّي المسألة بغير اسمها عندك يظهر ساكتًا وليس بساكت — فأضف مرادفاتٍ في `synonyms` قبل أن تُثبت سكوتًا.",
-            sampled: (terms) =>
-                `وتوزيعُ ${terms.map((t) => `«${t}»`).join(" و")} عيّنةٌ لا استيفاء: المطابقات أكثر من أن تُحصى في المهلة، فالأعداد دلالةٌ على النسب لا عددٌ تام.`,
+            sampled: (items) =>
+                `وتوزيعُ ${items.map((i) => `«${i.term}» (حُسب في العيّنة ${i.counted} من ${i.total} صفحة)`).join(" و")} عيّنةٌ لا استيفاء: تعذّر حصرُ كل النتائج، فبُنيت الأرقام على العيّنة وحدها؛ ولذلك لا يُستدلّ بصفرٍ فيها على سكوت المذهب.`,
         },
     },
     en: {
@@ -83,7 +83,7 @@ export const researchScopeLabels: Slice<{
             found: "found",
             silent: "**silent** — its books were searched and say nothing",
             not_searched: "**out of scope** — its books are here and the scope excluded them",
-            cannot_tell: "**cannot tell** — none of its books is here",
+            cannot_tell: "**cannot tell** — none of its books is here, or the sample was incomplete",
         },
         outsideRow: "Outside the four schools",
         outsideNote:
@@ -100,8 +100,8 @@ export const researchScopeLabels: Slice<{
                 "«Silent» here is the silence of the school's books THAT YOU HAVE, about this exact wording — not the school's silence on the question. It may name the thing differently; try its other wordings in `synonyms`.",
             oneWording:
                 "Only one wording was measured. A school that calls the question by another name looks silent and is not — add synonyms before concluding silence.",
-            sampled: (terms) =>
-                `The distribution for ${terms.map((t) => `"${t}"`).join(" and ")} is a sample, not a count: there were more matches than could be walked in the time allowed, so the figures show proportions rather than totals.`,
+            sampled: (items) =>
+                `The distribution is a sample, not a full count: ${items.map((i) => `"${i.term}" (${i.counted} of ${i.total} pages counted in the sample)`).join(" and ")}. Because the sample is incomplete, a zero in it does not establish that a school is silent.`,
         },
     },
 };

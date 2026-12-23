@@ -34,6 +34,7 @@
 import { z } from "zod";
 
 import { CatalogScope, MADHHAB_CATEGORY, type Catalog } from "../catalog.js";
+import { COVERAGE_CAP } from "../constants.js";
 import { badArg, emptyScope } from "../errors.js";
 import type { Helper } from "../helper.js";
 import { ResponseFormatInput, ScopeInputShape, type ScopeInputType } from "../schemas.js";
@@ -49,22 +50,17 @@ const SCHOOLS = Object.keys(MADHHAB_CATEGORY) as Madhhab[];
 const BOOKS_SHOWN = 3;
 
 export const researchScopeInputShape = {
-    term: z
-        .string()
-        .min(2)
-        .describe("The term whose coverage is being measured — «الاستصناع», «خيار المجلس». One to five words; every word must occur on the page."),
+    term: z.string().min(2).describe("Term to measure (1-5 words)."),
     synonyms: z
         .array(z.string().min(2))
         .max(5)
         .optional()
-        .describe(
-            "Other wordings of the same question, each measured separately and reported as its own column. A school that uses a different term for a thing is not a school that is silent about it — this is what catches that.",
-        ),
+        .describe("Alternative wordings to measure separately."),
     scope: z
         .object(ScopeInputShape)
         .strict()
         .optional()
-        .describe("Narrow the sweep further (period, author, downloaded_only). The four school rows are always reported, whatever the scope leaves in them."),
+        .describe("Scope filter."),
     ...ResponseFormatInput,
 };
 export const researchScopeInput = z.object(researchScopeInputShape).strict();
@@ -150,9 +146,14 @@ export function schoolStatus(
     hits: number,
     searched: number,
     downloaded: number,
+    sampled = false,
 ): SchoolRow["status"] {
     if (hits > 0) return "found";
-    if (searched > 0) return "silent";
+    if (searched > 0) {
+        // A zero from an incomplete sample is not evidence that the school's
+        // books are silent; only a full count may say «silent».
+        return sampled ? "cannot_tell" : "silent";
+    }
     if (downloaded > 0) return "not_searched";
     return "cannot_tell";
 }
@@ -186,6 +187,7 @@ export async function runResearchScope(
 
     const totalByTerm: Record<string, number> = {};
     const sampled: string[] = [];
+    const sampledDetails: Array<{ term: string; counted: number; total: number }> = [];
     const dropped: string[] = [];
     let droppedFor: string | null = null;
     /** school → book_id → pages, accumulated across terms. */
@@ -195,7 +197,7 @@ export async function runResearchScope(
     const outsideBooks = new Set<number>();
 
     for (const term of unique) {
-        const raw = await helper.request<RawEnvelope>("search_pages", {
+        let raw = await helper.request<RawEnvelope>("search_pages", {
             query: term,
             scope_book_keys: scopeBookKeys,
             // The rollup is the whole answer; a page of results would be waste.
@@ -203,10 +205,31 @@ export async function runResearchScope(
             offset: 0,
             options: {},
         });
+        if (raw.coverage?.basis !== "all_results") {
+            // The full per-book walk exceeded the helper's time budget, so the
+            // rollup describes only the fetched window — which one row makes
+            // useless. Re-run with the window opened to the coverage cap (the
+            // same tactic rootStats.ts uses) and disclose the sample size.
+            raw = await helper.request<RawEnvelope>("search_pages", {
+                query: term,
+                scope_book_keys: scopeBookKeys,
+                max_results: 100,
+                offset: Math.max(0, COVERAGE_CAP - 100),
+                options: {},
+            });
+        }
+        const fullCoverage = raw.coverage?.basis === "all_results";
         totalByTerm[term] = raw.total_hits;
         for (const word of raw.dropped_tokens ?? []) if (!dropped.includes(word)) dropped.push(word);
         if (!droppedFor) droppedFor = droppedNote(raw);
-        if (raw.coverage?.basis && raw.coverage.basis !== "all_results") sampled.push(term);
+        if (!fullCoverage) {
+            sampled.push(term);
+            sampledDetails.push({
+                term,
+                counted: raw.coverage?.total_seen ?? 0,
+                total: raw.total_hits,
+            });
+        }
         for (const school of SCHOOLS) perSchoolByTerm.get(school)![term] = 0;
         outsideByTerm[term] = 0;
 
@@ -268,7 +291,7 @@ export async function runResearchScope(
             books_searched: searched,
             books_with_hits: found.size,
             pages_by_term: perSchoolByTerm.get(madhhab)!,
-            status: schoolStatus(found.size, searched, downloaded),
+            status: schoolStatus(found.size, searched, downloaded, sampled.length > 0),
             books,
         };
     });
@@ -280,7 +303,17 @@ export async function runResearchScope(
     if (schools.some((s) => s.status === "cannot_tell")) caveats.push(L.caveats.notDownloaded);
     if (schools.some((s) => s.status === "silent")) caveats.push(L.caveats.silentMeansSilent);
     if (unique.length === 1) caveats.push(L.caveats.oneWording);
-    if (sampled.length) caveats.push(L.caveats.sampled(sampled));
+    if (sampled.length) {
+        caveats.push(
+            L.caveats.sampled(
+                sampledDetails.map((d) => ({
+                    term: d.term,
+                    counted: num(d.counted),
+                    total: num(d.total),
+                })),
+            ),
+        );
+    }
 
     const out: ResearchScopeOutput = {
         term: args.term,

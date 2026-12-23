@@ -30,7 +30,7 @@ export const searchPagesInputShape = {
         .positive()
         .optional()
         .describe(
-            "Author id of the scholar a view is being attributed to. Each hit is then marked `provenance`: 'primary' when the book is that scholar's own work, 'report' when it is someone else's book reporting him. Use it whenever the question is 'what did X hold' — the two are not the same evidence, and a report may be a paraphrase, a summary, or a later school's reading. Get the id from shamela_resolve. Example: shamela_search_pages({query:'الاستصناع', attributed_to:<id of الشافعي>}).",
+            "Author id of the scholar a view is attributed to; marks each hit `provenance`: 'primary' or 'report'.",
         ),
     ...PaginationInput,
     ...ResponseFormatInput,
@@ -176,6 +176,7 @@ export async function runSearchPages(
 ): Promise<RenderedResponse<SearchPagesOutput>> {
     let scopeBookKeys: string[] | null = null;
     let scopeCount = -1;
+    let searchedBooks = catalog.downloadedBookIds().size;
     if (args.scope) {
         const scopeInput: ScopeInputType = {
             ...(args.scope as ScopeInputType),
@@ -185,6 +186,10 @@ export async function runSearchPages(
         if (resolved.book_ids.length === 0) throw emptyScope(resolved.diagnostics);
         scopeBookKeys = resolved.book_ids.map(String);
         scopeCount = resolved.book_ids.length;
+        // `scopeCount` is what the scope resolved to in the catalogue; what was
+        // actually searched can only be the downloaded subset, so the reported
+        // `searched.books` must never exceed `downloaded_total`.
+        searchedBooks = resolved.book_ids.filter((id) => catalog.isDownloaded(id)).length;
     }
 
     const raw = await helper.request<RawEnvelope>("search_pages", {
@@ -255,7 +260,7 @@ export async function runSearchPages(
         normalized_tokens: raw.normalized_tokens,
         scope_count: scopeCount,
         searched: {
-            books: scopeCount >= 0 ? scopeCount : downloadedTotal,
+            books: scopeCount >= 0 ? searchedBooks : downloadedTotal,
             downloaded_total: downloadedTotal,
             scoped: scopeCount >= 0,
         },

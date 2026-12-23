@@ -13,23 +13,12 @@ import { transliterationLabels } from "../i18n/tools/transliteration.js";
 import { droppedNote } from "../i18n/tools/droppedWords.js";
 
 export const resolveInputShape = {
-    query: z
-        .string()
-        .min(1)
-        .describe(
-            "Name fragment to resolve. Use partial names: 'ابن قدامة' resolves Ibn Qudamah, 'الروضة' resolves books with that word in their title. A name written in Latin letters ('Ibn Qudama', 'al-Mughni') is answered by matching its spelling against the Arabic names, and the answer says so.",
-        ),
+    query: z.string().min(1).describe("Name fragment (Arabic or Latin)."),
     type: z
         .enum(["any", "book", "author"])
         .default("any")
-        .describe("'book' searches the s_book/ index, 'author' searches s_author/, 'any' (default) searches both."),
-    limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(20)
-        .default(5)
-        .describe("Maximum results per type (1–20, default 5)."),
+        .describe("Search target: any, book, or author."),
+    limit: z.number().int().min(1).max(20).default(5).describe("Max results per type (1-20, default 5)."),
     ...ResponseFormatInput,
 };
 export const resolveInput = z.object(resolveInputShape).strict();

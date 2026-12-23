@@ -23,7 +23,9 @@ import java.util.List;
  *   - U+0670 (dagger alef) is dropped here; Shamela's LetterTokenizer instead
  *     treats it as a token break. No index term contains it, so dropping can
  *     only turn a query into a term that exists.
- *   - Token splitting itself is the caller's business; we normalize what we get.
+ *   - Query tokenization splits on anything that is not a letter, a digit, or
+ *     a folded mark (diacritics/tatweel), keeping `*` and `?` when wildcards
+ *     are requested. Page text is still passed through whole for snippets.
  *
  * INVARIANT: every rule's replacement is at most as long as its key. Snippet
  * offsets are carried through the passes on that basis (see {@link #pass}).
@@ -46,11 +48,7 @@ public final class Normalize {
     /** Maximum number of tokens we accept from a query (Shamela's default panel size). */
     public static final int MAX_TOKENS = 5;
 
-    /** One or more whitespace characters. */
-    private static final String SPLIT_WHITESPACE = "\\s+";
-
-    /**
-     * Marks removed before folding: Shamela's basic map (kashida and the
+    /** Marks removed before folding: Shamela's basic map (kashida and the
      * honorific ligatures) plus tashkeel and the Quranic annotation marks.
      */
     private static boolean isDropped(char c) {
@@ -229,6 +227,37 @@ public final class Normalize {
     }
 
     /**
+     * A character that belongs inside a query word while splitting the raw
+     * query into tokens. Punctuation (including Arabic punctuation such as
+     * «،» and «.») is a separator, so «حكم،» searches for «حكم» — matching
+     * the index tokenizer, which splits on punctuation too. Diacritics and
+     * other marks that folding drops stay inside the token so a vocalised
+     * word is not split into pieces. Wildcard marks stay only when the caller
+     * asked for wildcard search; otherwise they act as separators as well.
+     */
+    private static boolean isTokenChar(char c, boolean wildcards) {
+        if (Character.isLetterOrDigit(c)) return true;
+        if (wildcards && (c == '*' || c == '?')) return true;
+        return isDropped(c);
+    }
+
+    private static List<String> splitQueryTokens(String s, boolean wildcards) {
+        List<String> out = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (isTokenChar(c, wildcards)) {
+                current.append(c);
+            } else if (current.length() > 0) {
+                out.add(current.toString());
+                current.setLength(0);
+            }
+        }
+        if (current.length() > 0) out.add(current.toString());
+        return out;
+    }
+
+    /**
      * The same, keeping what the cap left out.
      *
      * The overflow used to be JOINED onto the last accepted word — «باصل» and
@@ -248,11 +277,18 @@ public final class Normalize {
      * and matching it is what keeps these answers comparable to the program's.
      */
     public static QueryTokens normalizeQueryDetailed(String query, Variant variant) {
+        return normalizeQueryDetailed(query, variant, false);
+    }
+
+    /**
+     * As above, with wildcard-aware tokenization: `*` and `?` survive splitting
+     * only when {@code wildcards} is true.
+     */
+    public static QueryTokens normalizeQueryDetailed(String query, Variant variant, boolean wildcards) {
         if (query == null) return new QueryTokens(List.of(), List.of());
         String trimmed = query.trim();
         if (trimmed.isEmpty()) return new QueryTokens(List.of(), List.of());
-        String[] raw = trimmed.split(SPLIT_WHITESPACE);
-        List<String> input = new ArrayList<>(Arrays.asList(raw));
+        List<String> input = splitQueryTokens(trimmed, wildcards);
         List<String> dropped = List.of();
         if (input.size() > MAX_TOKENS) {
             dropped = List.copyOf(input.subList(MAX_TOKENS, input.size()));

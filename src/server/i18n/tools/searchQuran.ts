@@ -38,7 +38,7 @@ export const searchQuranLabels: Slice<{
         tryAnotherForm:
             "جرّب صيغة أخرى للكلمة (ماضيًا أو مضارعًا أو مصدرًا) — الفهرس يخزّن الكلمة بصورتها لا بجذرها",
         trySearchPages:
-            "أو ابحث في كتب التفسير بدل نصّ المصحف عبر shamela_search_pages، فقد تكون العبارة تفسيرًا لا تلاوةً",
+            "أو ابحث في كتب التفسير بدل نصّ المصحف عبر shamela_search، فقد تكون العبارة تفسيرًا لا تلاوةً",
         normalizedAs: (tokens) => `صيغة البحث بعد التطبيع: ${tokens}`,
         tokenSeparator: "، ",
     },
@@ -60,7 +60,7 @@ export const searchQuranLabels: Slice<{
         tryAnotherForm:
             "Try another form of the word (perfect, imperfect, or verbal noun) — the index stores the word as written, not its root",
         trySearchPages:
-            "Or search the tafsir works rather than the mushaf text, with shamela_search_pages: the wording may be commentary and not recitation",
+            "Or search the tafsir works rather than the mushaf text, with shamela_search: the wording may be commentary and not recitation",
         normalizedAs: (tokens) => `The search after normalisation: ${tokens}`,
         tokenSeparator: ", ",
     },

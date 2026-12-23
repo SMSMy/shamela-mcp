@@ -151,7 +151,7 @@ describe("more than one wording", () => {
 });
 
 describe("a sampled distribution is not passed off as a count", () => {
-    it("names the terms whose rollup the engine only sampled", async () => {
+    it("names the terms whose rollup the engine only sampled and states the sample size", async () => {
         const sampling = {
             request: async () => ({
                 total_hits: 900_000,
@@ -162,6 +162,24 @@ describe("a sampled distribution is not passed off as a count", () => {
         const out = await receipt(sampling, { term: "الصلاة" });
         expect(out.sampled_terms).toEqual(["الصلاة"]);
         expect(out.caveats.join(" ")).toMatch(/عيّنةٌ|a sample/);
+        expect(out.caveats.join(" ")).toMatch(/٥|5/);
+        expect(out.caveats.join(" ")).toMatch(/٩٠٠٠٠٠|900000/);
+    });
+
+    it("never calls a school silent when its distribution came from an incomplete sample", async () => {
+        const sampling = {
+            request: async () => ({
+                total_hits: 900_000,
+                normalized_tokens: ["x"],
+                coverage: { by_book_key: { [SYN.PADDED]: 5 }, total_seen: 5, at_cap: true, basis: "window" },
+            }),
+        } as unknown as Helper;
+        const out = await receipt(sampling, { term: "الصلاة" });
+        for (const row of out.schools) {
+            if (row.books_with_hits === 0 && row.books_searched > 0) {
+                expect(row.status, row.madhhab).not.toBe("silent");
+            }
+        }
     });
 });
 
@@ -217,6 +235,9 @@ describe("the four statuses, as a truth table", () => {
         for (const downloaded of [0, 1, 50, 153]) {
             expect(schoolStatus(0, 0, downloaded), `downloaded=${downloaded}`).not.toBe("silent");
         }
+        // Nor may an incomplete sample establish silence.
+        expect(schoolStatus(0, 5, 5, true)).not.toBe("silent");
+        expect(schoolStatus(0, 5, 5, true)).toBe("cannot_tell");
     });
 });
 

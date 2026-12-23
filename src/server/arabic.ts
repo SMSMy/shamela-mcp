@@ -117,7 +117,7 @@ export function normalizeArabicAya(input: string): string {
  * fiqh word — the precise failure decisions.md §4 records twice already.
  *
  * What is ours is to stop presenting a contaminated count as an exact one. The
- * caller surfaces this so the reader can reach for shamela_search_exact, which
+ * caller surfaces this so the reader can reach for shamela_search(mode='exact'), which
  * re-reads the raw page text and does separate them.
  *
  * Only «يء» is reported. «ئ» → «ي» inside a word («المسائل» → «المسايل») keeps

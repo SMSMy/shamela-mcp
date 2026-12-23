@@ -8,11 +8,8 @@ import { num, pick } from "../i18n/labels.js";
 import { getAuthorLabels } from "../i18n/tools/getAuthor.js";
 
 export const getAuthorInputShape = {
-    author_id: z.number().int().positive().describe("The author id (e.g. 57 for Ibn Uthaymeen)."),
-    include_books: z
-        .boolean()
-        .default(true)
-        .describe("If true (default), include the list of books authored by this author. Includes co-authored books."),
+    author_id: z.number().int().positive().describe("Author ID."),
+    include_books: z.boolean().default(true).describe("Include the author's books (default true)."),
     ...ResponseFormatInput,
 };
 export const getAuthorInput = z.object(getAuthorInputShape).strict();

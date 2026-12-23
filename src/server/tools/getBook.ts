@@ -3,14 +3,20 @@ import { z } from "zod";
 import type { Catalog } from "../catalog.js";
 import { bookNotFound } from "../errors.js";
 import type { Helper } from "../helper.js";
-import type { PageStore } from "../pages.js";
+import type { BookPart, PageStore } from "../pages.js";
 import { ResponseFormatInput } from "../schemas.js";
 import { renderResponse, type RenderedResponse, header, meta } from "../format.js";
 import { num, pick } from "../i18n/labels.js";
 import { getBookLabels } from "../i18n/tools/getBook.js";
+import { getBookPartsLabels } from "../i18n/tools/getBookParts.js";
+import { requireDownloadedBook } from "../gate.js";
 
 export const getBookInputShape = {
-    book_id: z.number().int().positive().describe("The book id (e.g. 9942)."),
+    book_id: z.number().int().positive().describe("Book ID."),
+    include_parts: z
+        .boolean()
+        .optional()
+        .describe("Include volume/part list and page count (default false)."),
     ...ResponseFormatInput,
 };
 export const getBookInput = z.object(getBookInputShape).strict();
@@ -60,6 +66,10 @@ export interface GetBookOutput {
     publisher: string | null;
     sub_books: number[];
     notes: string[];
+    /** Present only when `include_parts` is true. */
+    is_multi_volume?: boolean;
+    total_pages?: number;
+    parts?: BookPart[];
 }
 
 /**
@@ -93,6 +103,13 @@ export async function runGetBook(
 ): Promise<RenderedResponse<GetBookOutput>> {
     const rec = catalog.bookRecord(args.book_id);
     if (!rec) throw bookNotFound(args.book_id);
+    let partsFields: Pick<GetBookOutput, "is_multi_volume" | "total_pages" | "parts"> | undefined;
+    if (args.include_parts) {
+        requireDownloadedBook(catalog, args.book_id, { needsTextIndex: false });
+        const parts = await pages.getBookParts(args.book_id);
+        const totalPages = await pages.pageCount(args.book_id);
+        partsFields = { is_multi_volume: parts.length > 0, total_pages: totalPages, parts };
+    }
     const authors = catalog.bookAuthors(rec).map((a, idx) => ({
         author_id: a.author_id,
         author_name: a.author_name,
@@ -214,6 +231,7 @@ export async function runGetBook(
         publisher,
         sub_books: rec.meta_data?.sub_books ?? [],
         notes,
+        ...(partsFields ?? {}),
     };
     return renderResponse(out, args.response_format, (data) => {
         const lines = [header(1, data.book_name)];
@@ -265,6 +283,26 @@ export async function runGetBook(
         if (data.notes.length) {
             lines.push("", `**${L.notesHeading}**:`);
             for (const n of data.notes) lines.push(`- ${n}`);
+        }
+        if (data.parts !== undefined && data.parts !== null) {
+            const PB = pick(getBookPartsLabels);
+            lines.push("", `- **${PB.multiVolume}** ${data.is_multi_volume ? PB.yes : PB.no}`);
+            lines.push(`- **${PB.totalPages}**: ${num(data.total_pages)}`);
+            if (data.parts.length) {
+                lines.push("", header(2, PB.partsHeading));
+                for (const p of data.parts) {
+                    lines.push(
+                        PB.partLine(
+                            p.part,
+                            num(p.page_count),
+                            String(p.first_page_id),
+                            String(p.last_page_id),
+                        ),
+                    );
+                }
+            } else {
+                lines.push("", PB.singleVolume);
+            }
         }
         return lines.join("\n");
     });

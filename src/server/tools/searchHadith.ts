@@ -25,8 +25,8 @@ import { searchHadithLabels } from "../i18n/tools/searchHadith.js";
 import { droppedNote } from "../i18n/tools/droppedWords.js";
 
 export const searchHadithInputShape = {
-    query: z.string().min(1).describe("The hadith text (or a distinctive part of it). AND-combines words across matn + footnotes."),
-    max_pages_scanned: z.number().int().min(1).max(50).default(20).describe("How many matching pages to scan for hadith service keys."),
+    query: z.string().min(1).describe("Hadith text or distinctive fragment."),
+    max_pages_scanned: z.number().int().min(1).max(50).default(20).describe("Matching pages to scan (1-50, default 20)."),
     // Only `limit` — no offset: the tool scans a single window of
     // max_pages_scanned pages, so there is no further page to offset into.
     limit: PaginationInput.limit,
@@ -81,6 +81,8 @@ export interface SearchHadithOutput {
     pages_scanned: number;
     matches: HadithMatch[];
     takhrij: Array<{ hadith_key: number; books: HadithTakhrijBook[] }>;
+    /** Set when text matches exist but no hadith-key linkage was found in hadeeth.db. */
+    takhrij_note?: string;
     /** Present only when nothing matched: what to try next. */
     suggestions?: string[];
     /**
@@ -149,12 +151,18 @@ export async function runSearchHadith(
         if (books.length) takhrij.push({ hadith_key: key, books });
     }
 
+    const visibleMatches = matches.slice(0, args.limit);
+    const takhrijNote =
+        takhrij.length === 0 && visibleMatches.length > 0
+            ? pick(searchHadithLabels).noTakhrij
+            : undefined;
     const out: SearchHadithOutput = {
         query: args.query,
         total_text_matches: raw.total_hits,
         pages_scanned: raw.results.length,
-        matches: matches.slice(0, args.limit),
+        matches: visibleMatches,
         takhrij,
+        ...(takhrijNote !== undefined ? { takhrij_note: takhrijNote } : {}),
         ...(raw.total_hits === 0
             ? {
                   suggestions: pageSearchAdvice({
@@ -201,9 +209,9 @@ export async function runSearchHadith(
                 lines.push(L.keyLine(String(t.hadith_key), t.books.map((b) => `${b.book_name}${b.downloaded ? L.downloadedTag : ""}`)));
             }
         } else if (data.matches.length) {
-            // The sentence points at "the snippets above", so it must not be
+            // The note points at "the snippets above", so it must not be
             // printed when there are none.
-            lines.push(L.noKeys);
+            lines.push("", `_${data.takhrij_note ?? L.noTakhrij}_`);
         }
         return lines.join("\n");
     });

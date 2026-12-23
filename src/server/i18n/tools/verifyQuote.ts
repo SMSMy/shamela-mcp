@@ -14,8 +14,17 @@ export const verifyQuoteLabels: Slice<{
     /** The finding itself, in one line the reader cannot misread. */
     verdict: Record<"verbatim" | "differs" | "partial" | "not_found" | "unverifiable", string>;
     /** What was examined — a verdict is worthless without its scope. */
-    checkedLine: Record<"claimed_page" | "claimed_book" | "library" | "nothing", (book: string, books: string) => string>;
+    checkedLine: {
+        claimed_page: (book: string) => string;
+        claimed_book: (book: string, cap: string) => string;
+        library: (book: string, books: string, cap: string) => string;
+        nothing: (book: string) => string;
+    };
     locationsHeading: (count: string) => string;
+    /** Shown when the matched position cannot be located in the page text. */
+    snippetFallback: (head: string) => string;
+    /** Warned under a place whose book file is not on disk (issue #47). */
+    unreadableHit: string;
     /** Where on the page the wording sits. */
     fieldLabel: Record<"body" | "foot" | "comment", string>;
     verbatimMark: string;
@@ -29,18 +38,17 @@ export const verifyQuoteLabels: Slice<{
     printedPage: (page: string) => string;
     /** The page id given was the printed number of a different page. */
     confusionLine: (given: string, ids: string[]) => string;
-    notes: Record<
-        | "unknown_book"
-        | "claim_book_not_downloaded"
-        | "printed_page_confusion"
-        | "found_in_footnote"
-        | "partial_wording"
-        | "auto_numbered"
-        | "verbatim_is_folded"
-        | "candidates_capped"
-        | "not_found_here",
-        string
-    >;
+    notes: {
+        unknown_book: string;
+        claim_book_not_downloaded: string;
+        printed_page_confusion: string;
+        found_in_footnote: string;
+        partial_wording: string;
+        auto_numbered: string;
+        verbatim_is_folded: string;
+        candidates_capped: (cap: string) => string;
+        not_found_here: string;
+    };
     /** The index cannot tell these words from other words; named, not hidden. */
     hamzaCaveat: (words: string[]) => string;
     suggestionsHeading: string;
@@ -59,11 +67,16 @@ export const verifyQuoteLabels: Slice<{
         },
         checkedLine: {
             claimed_page: (book) => `فُحصت الصفحة المعزوّ إليها من «${book}» وحدها.`,
-            claimed_book: (book) => `فُحص كتاب «${book}» كلُّه.`,
-            library: (_book, books) => `فُحص ${books} كتابًا من المنزَّل على هذا الجهاز؛ والفهرس لا يشمل غيرها.`,
+            claimed_book: (book, cap) =>
+                `فُحصت الصفحات المرشّحة من كتاب «${book}» (حتى ${cap} صفحة)؛ فقد يكون النصّ في صفحات أخرى لم يبلغها سقف المرشّحين.`,
+            library: (_book, books, cap) =>
+                `فُحصت الصفحات المرشّحة (حتى ${cap} صفحة) ضمن ${books} كتابًا منزَّلًا على هذا الجهاز؛ وفهرس الصفحات قد يضمّ كتبًا غير منزَّلة، فتحقّق من التوفّر مع كل موضع.`,
             nothing: (book) => `الكتاب المعزوّ إليه «${book}» غير منزَّل، فلم يُفتح شيء.`,
         },
         locationsHeading: (count) => `المواضع (${count})`,
+        snippetFallback: (head) =>
+            `⚠️ تعذّر تحديد موضع المطابقة في الصفحة؛ هذه بداية الصفحة لا سياق المطابقة: ${head}`,
+        unreadableHit: "⚠️ ملف الكتاب غير موجود على القرص — لن تنجح قراءته",
         fieldLabel: {
             body: "في المتن",
             foot: "في الحاشية — وهي كلام المحقِّق لا المؤلِّف",
@@ -83,7 +96,7 @@ export const verifyQuoteLabels: Slice<{
         confusionLine: (given, ids) =>
             `الرقم ${given} رقمُ الصفحة المطبوعة لا معرِّفُ الصفحة: النصّ ليس في page_id=${given}، وهو في ${ids.join("، ")} — وهذه أكثر عللِ الإحالة المنقولة باليد.`,
         notes: {
-            unknown_book: "لا يعرف فهرس الشاملة كتابًا بهذا المعرِّف؛ فتثبَّت منه بـ shamela_resolve أو shamela_search_books.",
+            unknown_book: "لا يعرف فهرس الشاملة كتابًا بهذا المعرِّف؛ فتثبَّت منه بـ shamela_find.",
             claim_book_not_downloaded:
                 "الكتاب المعزوّ إليه غير منزَّل على هذا الجهاز، فلم يُفحص شيء — وليس في الجواب نفيٌ ولا إثبات. انظر shamela_suggest_download.",
             printed_page_confusion:
@@ -92,22 +105,22 @@ export const verifyQuoteLabels: Slice<{
                 "من المواضع ما وافق النصَّ في بعضه متتابعًا لا في كلّه: فالصفحة تقول غير ما نُقل عنها في سائره — وهذا شأن المنقول بالمعنى أو المنقول عن حفظ. فالمقتطف أدناه لفظُ الصفحة نفسها، فقابله بما عندك.",
             found_in_footnote:
                 "من المواضع ما هو في الحاشية: وهي كلام محقِّق الطبعة، فنسبتها إلى المؤلِّف خطأٌ في العزو ولو طابق اللفظ حرفًا بحرف.",
-            candidates_capped:
-                "المرشَّحون أكثر من أن يُفحصوا كلُّهم، فقُصر الفحص على أولهم؛ فضيِّق بـ book_id أو scope إن أردت استقصاءً.",
+            candidates_capped: (cap) =>
+                `المرشَّحون أكثر من ${cap} صفحة، فقُصر الفحص على أولها؛ وتحديد \`book_id\` لا يرفع سقف الـ${cap} — فاقتصر على عبارة أقصر أو أدلّ (mode='phrase') ثم أعد المحاولة.`,
             auto_numbered:
                 "ترقيم هذا الكتاب من الشاملة نفسها لا من مطبوعةٍ، فرقم الصفحة المذكور لا يوافق نسخةً مطبوعة؛ فأحِل بمعرِّف الصفحة أو بالرابط.",
             verbatim_is_folded:
                 "و«بحروفه» هنا: بعد إسقاط التطويل وعلامات الترقيم وتوحيد المسافات ونزع وسوم العرض — فهي من صنعة الطبع لا من لفظ المؤلِّف؛ وما سوى ذلك من تشكيلٍ وهمزٍ وأرقامٍ قوبل كما كُتب.",
             not_found_here:
-                "وقد يكون اللفظ في كتابٍ غير منزَّل، أو في طبعةٍ أخرى، أو منقولًا بالمعنى؛ فجرِّب أدلَّ قطعةٍ منه وحدها بـ shamela_search_phrase.",
+                "وقد يكون اللفظ في كتابٍ غير منزَّل، أو في طبعةٍ أخرى، أو منقولًا بالمعنى؛ فجرِّب أدلَّ قطعةٍ منه وحدها بـ shamela_search(mode='phrase').",
         },
         hamzaCaveat: (words) =>
             `تنبيه: فهرس الشاملة يُذيب الهمزة في «يء»، فـ${words.map((w) => `«${w}»`).join(" و")} في الفهرس لفظٌ واحد مع نظيره بلا همزة؛ فقد تأتي مواضع لفظُها غيرُ لفظك. والتمييز في المقتطف نفسه لا في العدد.`,
         suggestionsHeading: "**ولم يوجد — فجرِّب:**",
         suggestions: [
             "اقتصر على أدلّ قطعة من النصّ (أربع كلمات أو خمس)؛ فالنقل بالمعنى يغيّر ما حولها ويبقيها.",
-            "shamela_search_phrase بـ mode='near' يكفيه تقارب الكلمات لا تتابعها.",
-            "إن كنت تنتظره في كتابٍ بعينه فتحقّق من تنزيله بـ shamela_suggest_download؛ فالبحث لا يشمل غير المنزَّل.",
+            "shamela_search بـ mode='near' يكفيه تقارب الكلمات لا تتابعها.",
+            "إن كنت تنتظره في كتابٍ بعينه فتحقّق من تنزيله بـ shamela_suggest_download وتأكّد من وجود ملفّه على القرص؛ فقد يضمّ فهرس الصفحات كتبًا غير منزَّلة أو ناقصة الملف.",
         ],
     },
     en: {
@@ -123,11 +136,16 @@ export const verifyQuoteLabels: Slice<{
         },
         checkedLine: {
             claimed_page: (book) => `Only the page it is credited to, in "${book}", was examined.`,
-            claimed_book: (book) => `The whole of "${book}" was examined.`,
-            library: (_book, books) => `${books} books downloaded on this machine were examined; the index covers nothing else.`,
+            claimed_book: (book, cap) =>
+                `Candidate pages of "${book}" were examined (up to ${cap} pages); the wording may lie on pages the candidate cap did not reach.`,
+            library: (_book, books, cap) =>
+                `Up to ${cap} candidate pages were examined across ${books} books downloaded on this machine; the page index may also include books that are not downloaded, so check availability for each place.`,
             nothing: (book) => `The book it is credited to, "${book}", is not downloaded, so nothing was opened.`,
         },
         locationsHeading: (count) => `Places (${count})`,
+        snippetFallback: (head) =>
+            `⚠️ the match position could not be located on the page; this is the page's opening, not the matching context: ${head}`,
+        unreadableHit: "⚠️ the book's file is not on disk — reading it will fail",
         fieldLabel: {
             body: "in the matn (the author's text)",
             foot: "in the hashiya — the modern editor's footnote, not the author",
@@ -147,7 +165,7 @@ export const verifyQuoteLabels: Slice<{
         confusionLine: (given, ids) =>
             `${given} is the PRINTED page number, not the page id: the wording is not on page_id=${given}, and it is on ${ids.join(", ")} — the commonest fault in a hand-carried citation.`,
         notes: {
-            unknown_book: "Shamela's catalogue has no book with that id; confirm it with shamela_resolve or shamela_search_books.",
+            unknown_book: "Shamela's catalogue has no book with that id; confirm it with shamela_find.",
             claim_book_not_downloaded:
                 "The book it is credited to is not on this machine, so nothing was examined — this answer neither confirms nor denies. See shamela_suggest_download.",
             printed_page_confusion:
@@ -156,14 +174,14 @@ export const verifyQuoteLabels: Slice<{
                 "Some places carry part of the quotation consecutively, not all of it: the page says something else in the rest — which is what a quotation reported by sense, or from memory, looks like. The excerpt below is the page's own wording; compare it with what you have.",
             found_in_footnote:
                 "Some places are in the footnote: that is the edition's editor speaking, so attributing it to the author is a misattribution however exactly the words match.",
-            candidates_capped:
-                "There were more candidate pages than could be examined, so only the first were; narrow with book_id or scope for an exhaustive check.",
+            candidates_capped: (cap) =>
+                `There were more candidate pages than the ${cap}-page cap, so only the first ones were examined; passing book_id does not raise that cap — narrow to a shorter, more distinctive phrase (mode='phrase') and try again.`,
             auto_numbered:
                 "Shamela numbered this book itself rather than following a printed edition, so the page number above matches no printed copy; cite the page id or the link instead.",
             verbatim_is_folded:
                 "\"Letter for letter\" here means after tatweel, punctuation, run-together whitespace and display tags are set aside — the edition's furniture, not the author's wording; everything else, diacritics and hamza and digits, was compared as written.",
             not_found_here:
-                "It may be in a book that is not downloaded, in another edition, or reported by sense rather than quoted; try its most distinctive fragment alone with shamela_search_phrase.",
+                "It may be in a book that is not downloaded, in another edition, or reported by sense rather than quoted; try its most distinctive fragment alone with shamela_search(mode='phrase').",
         },
         // The caveat is ABOUT two Arabic spellings collapsing into one index
         // term, and no English sentence can say which spellings without
@@ -174,8 +192,8 @@ export const verifyQuoteLabels: Slice<{
         suggestionsHeading: "**Not found — try:**",
         suggestions: [
             "Keep only the most distinctive fragment (four or five words): a paraphrase changes what surrounds it and keeps that.",
-            "shamela_search_phrase with mode='near', which needs the words close rather than consecutive.",
-            "If you expect it in one particular book, check that it is downloaded with shamela_suggest_download — the search covers nothing else.",
+            "shamela_search with mode='near', which needs the words close rather than consecutive.",
+            "If you expect it in one particular book, check that it is downloaded with shamela_suggest_download and that its file is on disk (the page index may include books that are not downloaded or lack their file).",
         ],
     },
 };

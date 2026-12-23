@@ -39,32 +39,24 @@ export const searchBooleanInputShape = {
     all_of: z
         .array(z.string().min(1))
         .default([])
-        .describe(
-            "AND — terms that must ALL appear on the page (each term is itself AND-searched, so a multi-word term must co-occur). Intersection of every term's hit set. Leave empty to rely on any_of.",
-        ),
+        .describe("AND terms."),
     any_of: z
         .array(z.string().min(1))
         .default([])
-        .describe(
-            "OR — at least ONE of these terms must appear on the page. Union of every term's hit set, then intersected with the all_of result. Leave empty to rely on all_of.",
-        ),
+        .describe("OR terms."),
     none_of: z
         .array(z.string().min(1))
         .default([])
-        .describe(
-            "NOT — pages containing ANY of these terms are excluded. Applied within the returned candidate window (see none_of_within_window in the output). Optional.",
-        ),
+        .describe("NOT terms."),
     scope: z
         .object(ScopeInputShape)
         .strict()
         .optional()
-        .describe(
-            "Restrict to books/authors/categories/period. STRONGLY recommended: an unscoped boolean search over a large downloaded library only sees a capped window per term and is best-effort. Use shamela_list_categories / shamela_resolve to find IDs.",
-        ),
+        .describe("Scope filter."),
     search_in: z
         .array(z.enum(["body", "foot", "comment"]))
         .default(["body", "foot"])
-        .describe("Which page sections each sub-search looks in: body (matn), foot (footnotes), comment. Default ['body','foot']."),
+        .describe("Sections: body, foot, comment."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

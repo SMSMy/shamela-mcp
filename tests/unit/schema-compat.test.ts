@@ -2,7 +2,7 @@
  * The 2.0.0 field test, first call: every tool refused.
  *
  * The SDK stamps each advertised schema `$schema: draft-07`, and the client
- * validated with a 2020-12-only validator — so all thirty-two tools failed
+ * validated with a 2020-12-only validator — so all twenty-one tools failed
  * before one of them ran. The suite was green throughout, because the SDK's
  * own test client never validates the dialect. That gap is precisely what
  * this file closes: it asserts on the WIRE, through a real client, that no
@@ -64,7 +64,7 @@ describe("what actually goes over the wire", () => {
 
         try {
             const { tools } = await client.listTools();
-            expect(tools.length).toBe(35);
+            expect(tools.length).toBe(21);
             // The assertion the field test would have made for us, had it run
             // before release: nothing on the wire declares draft-07.
             expect(JSON.stringify(tools)).not.toContain(DRAFT_07);

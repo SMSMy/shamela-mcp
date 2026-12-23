@@ -32,3 +32,15 @@ Thumbs.db
 # Local env
 .env
 .env.local
+
+# Agent helper files (e.g. modern-web-guidance skill installed locally)
+.agents/
+skills-lock.json
+.dsh/
+.mimosa/
+.tmp.driveupload/
+.tmp.drivedownload/
+scratch/
+
+# Local planning drafts
+docs/upgrade-plan.md

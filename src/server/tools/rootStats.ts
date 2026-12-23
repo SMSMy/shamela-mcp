@@ -43,19 +43,12 @@ import { rootStatsLabels } from "../i18n/tools/rootStats.js";
 import { droppedNote } from "../i18n/tools/droppedWords.js";
 
 export const rootStatsInputShape = {
-    root: z
-        .string()
-        .min(1)
-        .describe(
-            "Arabic root or base word to profile morphologically (e.g. «صبر»، «رحم»، «علم»). Matched via the AlKhalil analyzer, so all derived forms (صابر، يصبر، اصطبار…) are counted, not just the literal string.",
-        ),
+    root: z.string().min(1).describe("Arabic root or base word."),
     scope: z
         .object(ScopeInputShape)
         .strict()
         .optional()
-        .describe(
-            "Restrict the profile to specific books, authors, categories, or a Hijri date range. Use shamela_list_categories / shamela_resolve to find IDs. Omit to profile the whole downloaded library.",
-        ),
+        .describe("Scope filter."),
     ...ResponseFormatInput,
 };
 export const rootStatsInput = z.object(rootStatsInputShape).strict();

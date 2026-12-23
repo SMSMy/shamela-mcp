@@ -18,9 +18,9 @@ import { searchTitlesLabels } from "../i18n/tools/searchTitles.js";
 import { droppedNote } from "../i18n/tools/droppedWords.js";
 
 export const searchTitlesInputShape = {
-    query: z.string().min(1).describe("Arabic search phrase. Matches against chapter / section title text."),
-    scope: z.object(ScopeInputShape).strict().optional().describe("Same scope filter as shamela_search_pages (book_ids, author_ids, category_ids, period_*, downloaded_only)."),
-    options: z.object(OptionsInputShape).strict().optional().describe("morphology / wildcards / preserve_* (preserve_* deferred to v1.1). search_in is ignored — titles are a single field."),
+    query: z.string().min(1).describe("Chapter/section title query."),
+    scope: z.object(ScopeInputShape).strict().optional().describe("Scope filter."),
+    options: z.object(OptionsInputShape).strict().optional().describe("Search options."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

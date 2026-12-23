@@ -8,14 +8,7 @@ import { num, pick } from "../i18n/labels.js";
 import { listDownloadedBooksLabels } from "../i18n/tools/listDownloadedBooks.js";
 
 export const listDownloadedBooksInputShape = {
-    category_id: z
-        .number()
-        .int()
-        .positive()
-        .optional()
-        .describe(
-            "Optional: restrict to one category (use shamela_list_categories for IDs). Shamela is a multi-category library — e.g. tafsir spans category 3 (التفسير), 4 (علوم القرآن وأصول التفسير), and 5 (التجويد والقراءات).",
-        ),
+    category_id: z.number().int().positive().optional().describe("Category ID."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

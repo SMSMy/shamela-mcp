@@ -15,15 +15,14 @@ import { fileURLToPath } from "node:url";
 
 import { describe, it, expect } from "vitest";
 
+import { FULL_TOOL_NAMES } from "../../src/server/register.js";
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "../..");
 
-/** Tool names the server registers, read from the source rather than run. */
+/** Tool names the server registers, read from the live registry. */
 function registeredToolNames(): Set<string> {
-    const src = fs.readFileSync(path.join(REPO, "src", "server", "register.ts"), "utf8");
-    return new Set(
-        [...src.matchAll(/server\.registerTool\(\s*\n?\s*"(shamela_[a-z_]+)"/g)].map((m) => m[1]!),
-    );
+    return new Set(FULL_TOOL_NAMES);
 }
 
 /** The three skill documents, concatenated. */
@@ -37,7 +36,7 @@ function skillText(): string {
 describe("the researcher skill names only tools that exist", () => {
     it("registers a real tool set to compare against", () => {
         // A broken read of register.ts would make this guard pass vacuously.
-        expect(registeredToolNames().size).toBeGreaterThan(30);
+        expect(registeredToolNames().size).toBeGreaterThan(20);
     });
 
     it("every shamela_* token in the skill is a registered tool", () => {

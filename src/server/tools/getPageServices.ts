@@ -10,8 +10,8 @@ import { getPageServicesLabels } from "../i18n/tools/getPageServices.js";
 import { requireDownloadedBook } from "../gate.js";
 
 export const getPageServicesInputShape = {
-    book_id: z.number().int().positive().describe("The book id."),
-    page_id: z.number().int().positive().describe("The page id."),
+    book_id: z.number().int().positive().describe("Book ID."),
+    page_id: z.number().int().positive().describe("Page ID."),
     ...ResponseFormatInput };
 export const getPageServicesInput = z.object(getPageServicesInputShape).strict();
 

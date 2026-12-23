@@ -14,9 +14,7 @@ export const guideInputShape = {
     section: z
         .string()
         .default("الكل")
-        .describe(
-            "Which part of the user guide to return. Either language is accepted: 'الكل' / 'all' (default — the whole guide), 'الأدوات' / 'tools' (every tool with example requests in plain language), or 'النصائح' / 'tips' (researcher tips). The guide is rendered in the extension's configured language. An unrecognized value falls back to the whole guide with a note.",
-        ),
+        .describe("Section: all/الكل, rules/القواعد, tools/الأدوات, tips/النصائح."),
     ...ResponseFormatInput,
 };
 export const guideInput = z.object(guideInputShape).strict();

@@ -38,22 +38,11 @@ import { getTafseerTextsLabels } from "../i18n/tools/getTafseerTexts.js";
  */
 
 export const getTafseerTextsInputShape = {
-    aya_id: z.number().int().min(1).max(6236).optional().describe("Aya id 1..6236."),
-    surah: z.number().int().min(1).max(114).optional().describe("Surah number, paired with `aya`."),
+    aya_id: z.number().int().min(1).max(6236).optional().describe("Aya ID (1-6236)."),
+    surah: z.number().int().min(1).max(114).optional().describe("Surah number (1-114)."),
     aya: z.number().int().min(1).optional().describe("Aya within surah."),
-    book_ids: z
-        .array(z.number().int().positive())
-        .optional()
-        .describe(
-            "Restrict to these tafsir books. A book where the verse cannot be placed — by Shamela's index or by the book's own chapter headings — is reported with an explicit status instead of text. Omit to sweep the whole downloaded tafsir shelf. See shamela_list_tafsirs_for_aya for coverage.",
-        ),
-    max_sources: z
-        .number()
-        .int()
-        .min(1)
-        .max(10)
-        .default(5)
-        .describe("Maximum number of sources to fetch text for (1-10, default 5)."),
+    book_ids: z.array(z.number().int().positive()).optional().describe("Restrict to these tafsir book IDs."),
+    max_sources: z.number().int().min(1).max(10).default(5).describe("Max sources (1-10, default 5)."),
     ...ResponseFormatInput,
 };
 export const getTafseerTextsInput = z.object(getTafseerTextsInputShape).strict();
