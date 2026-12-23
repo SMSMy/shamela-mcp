@@ -32,7 +32,7 @@ export const getCitationLabels: Slice<{
         noteBookUnreadable:
             "⚠️ هذا الكتاب غير مقروء على هذا الجهاز (غير منزَّل أو ملفه مفقود)، فلا يُنقَل عنه نصّ؛ والإحالة أدناه من بيانات الفهرس وحدها.",
         notePageNotFound: (pageId) =>
-            `⚠️ لا توجد صفحة بالمعرِّف ${pageId} في هذا الكتاب، فالإحالة أدناه بلا رقم صفحة. تحقّق من المعرِّف بـ shamela_get_toc أو shamela_search_pages.`,
+            `⚠️ لا توجد صفحة بالمعرِّف ${pageId} في هذا الكتاب، فالإحالة أدناه بلا رقم صفحة. تحقّق من المعرِّف بـ shamela_get_toc أو shamela_search.`,
         fullNotes: {
             no_author_name: "اسم المؤلف غير محفوظ في master.db لهذا الكتاب.",
             no_death_year: "سنة وفاة المؤلف غير متوفرة.",
@@ -56,7 +56,7 @@ export const getCitationLabels: Slice<{
         noteBookUnreadable:
             "⚠️ this book is not readable on this machine (not downloaded, or its file is missing), so nothing can be quoted from it; the citation below rests on catalogue data alone.",
         notePageNotFound: (pageId) =>
-            `⚠️ this book has no page with id ${pageId}, so the citation below carries no page number. Check the id with shamela_get_toc or shamela_search_pages.`,
+            `⚠️ this book has no page with id ${pageId}, so the citation below carries no page number. Check the id with shamela_get_toc or shamela_search.`,
         fullNotes: {
             no_author_name: "author name not available in master.db for this book",
             no_death_year: "author death year not available",

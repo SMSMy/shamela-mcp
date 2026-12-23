@@ -29,7 +29,7 @@ export const resolveLabels: Slice<{
         bookLine: (name, id, author) => `- **${name}** (id=${id})${author}`,
         downloadedTag: " — منزَّل",
         noneDownloaded:
-            "لا شيء من هذه الكتب منزَّلٌ على هذا الجهاز؛ فالبحث في نصوصها يعيد صفرًا. للتنزيل انظر shamela_suggest_download، أو ابحث في المنزَّل بـ shamela_search_books مع downloaded_only.",
+            "لا شيء من هذه الكتب منزَّلٌ على هذا الجهاز؛ فالبحث في نصوصها يعيد صفرًا. للتنزيل انظر shamela_suggest_download، أو ابحث في المنزَّل بـ shamela_find(target=\"books\", scope={downloaded_only:true}).",
         empty: "_لا توجد نتائج. جرِّب صياغة مختلفة أو جزءًا من الاسم._",
         emptyLatin:
             "_لا نتائج، ولا في مقابلة الرسم اللاتيني بأسماء الفهرس. جرِّب رسمًا آخر للاسم، أو اكتبه بالعربية._",
@@ -45,7 +45,7 @@ export const resolveLabels: Slice<{
         bookLine: (name, id, author) => `- **${name}** (id=${id})${author}`,
         downloadedTag: " — downloaded",
         noneDownloaded:
-            "None of these books is downloaded on this machine, so searching their text returns zero. See shamela_suggest_download to fetch one, or search what IS here with shamela_search_books and downloaded_only.",
+            "None of these books is downloaded on this machine, so searching their text returns zero. See shamela_suggest_download to fetch one, or search what IS here with shamela_find(target=\"books\", scope={downloaded_only:true}).",
         empty: "_No results. Try a different wording, or part of the name._",
         emptyLatin:
             "_No results, and matching the Latin spelling against the catalogue's names found none either. Try another spelling, or write the name in Arabic._",

@@ -245,6 +245,15 @@ export function arabize(n: number | string | null | undefined): string {
     return String(n).replace(/[0-9]/g, (d) => map[d] ?? d);
 }
 
+/** Convert Arabic-Indic digits back to Western digits (for numeric inputs typed in Arabic). */
+export function westernizeDigits(s: string): string {
+    const map: Record<string, string> = {
+        "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+        "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+    };
+    return s.replace(/[٠-٩]/g, (d) => map[d] ?? d);
+}
+
 /** Render a section header (markdown). */
 export function header(level: 1 | 2 | 3, text: string): string {
     return "#".repeat(level) + " " + text;

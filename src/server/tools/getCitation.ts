@@ -16,27 +16,13 @@ import { pick } from "../i18n/labels.js";
 import { getCitationLabels } from "../i18n/tools/getCitation.js";
 
 export const getCitationInputShape = {
-    book_id: z.number().int().positive().describe("The book id."),
-    page_id: z
-        .number()
-        .int()
-        .positive()
-        .optional()
-        .describe(
-            "Optional page_id. When omitted, the citation references the book without a specific page (e.g. for a book-level citation).",
-        ),
-    text: z
-        .string()
-        .optional()
-        .describe(
-            "Optional quoted text. When provided in 'shamela' style, the output includes a two-line block: «<book>» (<part>/ <page>):\n«<text>».",
-        ),
+    book_id: z.number().int().positive().describe("Book ID."),
+    page_id: z.number().int().positive().optional().describe("Page ID (optional for book-level citation)."),
+    text: z.string().optional().describe("Optional quoted text to include."),
     style: z
         .enum(["shamela", "short", "full"])
         .default("shamela")
-        .describe(
-            "Citation style. 'shamela' replicates Shamela's UI copy-with-citation format (default). 'short' is a one-line inline reference. 'full' is the long form including author death year and book year, with notes listing missing fields (publisher/edition/etc are not in master.db).",
-        ),
+        .describe("Style: shamela, short, or full."),
     ...ResponseFormatInput,
 };
 export const getCitationInput = z.object(getCitationInputShape).strict();

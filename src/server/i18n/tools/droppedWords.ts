@@ -22,11 +22,11 @@ export const droppedWordsLabels: Slice<{
 }> = {
     ar: {
         note: (words, kept) =>
-            `تنبيه: محرّك الشاملة يقبل خمس كلمات في البحث الواحد، فبُحث عن أول ${kept} منها وأُسقط ${words.map((w) => `«${w}»`).join(" و")}. فالنتائج أوسعُ مما طلبتَ لا أضيق — والتضييق بأدلّ خمس كلماتٍ في العبارة، أو بـ shamela_search_phrase إن كان المراد تتابعها.`,
+            `تنبيه: محرّك الشاملة يقبل خمس كلمات في البحث الواحد، فبُحث عن أول ${kept} منها وأُسقط ${words.map((w) => `«${w}»`).join(" و")}. فالنتائج أوسعُ مما طلبتَ لا أضيق — والتضييق بأدلّ خمس كلماتٍ في العبارة، أو بـ shamela_search(mode='phrase') إن كان المراد تتابعها.`,
     },
     en: {
         note: (words, kept) =>
-            `Note: Shamela's engine takes five words per search, so the first ${kept} were used and ${words.map((w) => `"${w}"`).join(" and ")} dropped. The results are therefore wider than what you asked for, not narrower — narrow it yourself by choosing the five most distinctive words, or use shamela_search_phrase if the words must be consecutive.`,
+            `Note: Shamela's engine takes five words per search, so the first ${kept} were used and ${words.map((w) => `"${w}"`).join(" and ")} dropped. The results are therefore wider than what you asked for, not narrower — narrow it yourself by choosing the five most distinctive words, or use shamela_search(mode='phrase') if the words must be consecutive.`,
     },
 };
 

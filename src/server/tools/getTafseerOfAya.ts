@@ -10,10 +10,10 @@ import { num, pick } from "../i18n/labels.js";
 import { getTafseerOfAyaLabels } from "../i18n/tools/getTafseerOfAya.js";
 
 export const getTafseerOfAyaInputShape = {
-    aya_id: z.number().int().min(1).max(6236).optional().describe("Aya id 1..6236."),
-    surah: z.number().int().min(1).max(114).optional().describe("Surah number, paired with `aya`."),
+    aya_id: z.number().int().min(1).max(6236).optional().describe("Aya ID (1-6236)."),
+    surah: z.number().int().min(1).max(114).optional().describe("Surah number (1-114)."),
     aya: z.number().int().min(1).optional().describe("Aya within surah."),
-    downloaded_only: z.boolean().default(true).describe("If true (default), only return books the user has downloaded locally."),
+    downloaded_only: z.boolean().default(true).describe("Downloaded books only (default true)."),
     ...ResponseFormatInput,
 };
 export const getTafseerOfAyaInput = z.object(getTafseerOfAyaInputShape).strict();

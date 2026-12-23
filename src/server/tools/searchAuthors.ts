@@ -16,8 +16,8 @@ import { isLatinQuery } from "../romanize.js";
 import { droppedNote } from "../i18n/tools/droppedWords.js";
 
 export const searchAuthorsInputShape = {
-    query: z.string().min(1).describe("Arabic search phrase matched against author name + biography. A name in Latin letters ('Ibn Qudama', 'al-Ghazali') is matched against the Arabic names by spelling instead, and the answer says so."),
-    options: z.object(OptionsInputShape).strict().optional().describe("morphology / wildcards. No scope (authors aren't scoped by category/period)."),
+    query: z.string().min(1).describe("Author name or biography text (Arabic or Latin)."),
+    options: z.object(OptionsInputShape).strict().optional().describe("Search options."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

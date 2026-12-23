@@ -46,6 +46,23 @@ public final class QueryBuilder {
             Analyzer morphologyAnalyzer,
             List<String> scopeBookKeys
     ) throws IOException {
+        return build(tokens, fields, wildcards, morphology, morphologyAnalyzer, scopeBookKeys, "book_key");
+    }
+
+    /**
+     * As above, with the scope term stored in an explicit field. The page and
+     * title indexes carry `book_key`; the book index indexes the book id in
+     * `id`, so its scope must be AND'ed on that field instead.
+     */
+    public static Query build(
+            List<String> tokens,
+            List<String> fields,
+            boolean wildcards,
+            boolean morphology,
+            Analyzer morphologyAnalyzer,
+            List<String> scopeBookKeys,
+            String scopeField
+    ) throws IOException {
         if (tokens.isEmpty()) return null;
 
         BooleanQuery.Builder outer = new BooleanQuery.Builder();
@@ -72,7 +89,7 @@ public final class QueryBuilder {
         if (scopeBookKeys != null && !scopeBookKeys.isEmpty()) {
             BooleanQuery.Builder withScope = new BooleanQuery.Builder();
             withScope.add(main, BooleanClause.Occur.MUST);
-            withScope.add(scopeQuery(scopeBookKeys), BooleanClause.Occur.MUST);
+            withScope.add(scopeQuery(scopeField, scopeBookKeys), BooleanClause.Occur.MUST);
             main = withScope.build();
         }
         return new ConstantScoreQuery(main);
@@ -90,11 +107,16 @@ public final class QueryBuilder {
 
     /** Restrict a query to a set of books, by the key the index stores. */
     static Query scopeQuery(List<String> bookKeys) {
-        if (bookKeys.size() == 1) {
-            return new TermQuery(new Term("book_key", bookKeys.get(0)));
+        return scopeQuery("book_key", bookKeys);
+    }
+
+    /** Restrict a query to a set of values on an indexed field. */
+    static Query scopeQuery(String field, List<String> values) {
+        if (values.size() == 1) {
+            return new TermQuery(new Term(field, values.get(0)));
         }
-        java.util.List<BytesRef> refs = new java.util.ArrayList<>(bookKeys.size());
-        for (String k : bookKeys) refs.add(new BytesRef(k));
-        return new TermInSetQuery("book_key", refs);
+        java.util.List<BytesRef> refs = new java.util.ArrayList<>(values.size());
+        for (String k : values) refs.add(new BytesRef(k));
+        return new TermInSetQuery(field, refs);
     }
 }

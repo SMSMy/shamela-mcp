@@ -31,32 +31,27 @@ import { searchPhraseLabels } from "../i18n/tools/searchPhrase.js";
 import { droppedNote } from "../i18n/tools/droppedWords.js";
 
 export const searchPhraseInputShape = {
-    query: z
-        .string()
-        .min(1)
-        .describe(
-            "Arabic phrase. In mode='phrase' the words must appear consecutively (exact phrase). In mode='near' the words must appear within `distance` words of each other in any order.",
-        ),
+    query: z.string().min(1).describe("Arabic phrase query."),
     mode: z
         .enum(["phrase", "near"])
         .default("phrase")
-        .describe("'phrase' = exact consecutive words (default). 'near' = words within `distance` words, any order."),
+        .describe("phrase or near."),
     distance: z
         .number()
         .int()
         .min(1)
         .max(50)
         .default(5)
-        .describe("For mode='near': maximum number of words between the query words. Ignored for mode='phrase'."),
+        .describe("Max word gap for mode=near."),
     search_in: z
         .array(z.enum(["body", "foot", "comment"]))
         .default(["body", "foot"])
-        .describe("Which page sections to verify the phrase in: body (matn), foot (footnotes), comment."),
+        .describe("Sections: body, foot, comment."),
     scope: z
         .object(ScopeInputShape)
         .strict()
         .optional()
-        .describe("Restrict to books/authors/categories/period. Strongly recommended to scope large libraries."),
+        .describe("Scope filter."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

@@ -9,14 +9,15 @@ import { ResponseFormatInput } from "../schemas.js";
 import { header, renderResponse, type RenderedResponse } from "../format.js";
 import { formatShortCitation } from "../citation.js";
 import { num, pick } from "../i18n/labels.js";
+import { getPageLabels } from "../i18n/tools/getPage.js";
 import { getPagesRangeLabels } from "../i18n/tools/getPagesRange.js";
 import { requireDownloadedBook } from "../gate.js";
 
 export const getPagesRangeInputShape = {
-    book_id: z.number().int().positive().describe("The book id."),
-    start_page_id: z.number().int().positive().describe("First page_id (inclusive)."),
-    count: z.number().int().min(1).max(20).default(5).describe("How many consecutive pages to fetch (1–20, default 5). Use shamela_get_book_section for full chapter reads."),
-    keep_html: z.boolean().default(false).describe("Preserve inline HTML markers."),
+    book_id: z.number().int().positive().describe("Book ID."),
+    start_page_id: z.number().int().positive().describe("First page ID (inclusive)."),
+    count: z.number().int().min(1).max(20).default(5).describe("Pages to fetch (1-20, default 5)."),
+    keep_html: z.boolean().default(false).describe("Keep inline HTML markers."),
     ...ResponseFormatInput };
 export const getPagesRangeInput = z.object(getPagesRangeInputShape).strict();
 
@@ -116,6 +117,7 @@ export async function runGetPagesRange(
         pages: pagesOut };
     return renderResponse(out, args.response_format, (data) => {
         const L = pick(getPagesRangeLabels);
+        const P = pick(getPageLabels);
         const lines = [header(1, L.heading(data.book_name, String(data.start_page_id)))];
         if (data.author_name) lines.push(`*${data.author_name}*`);
         for (const p of data.pages) {
@@ -130,7 +132,8 @@ export async function runGetPagesRange(
                 header(3, L.page(p.printed_page !== null ? num(p.printed_page) : null, String(p.page_id))),
             );
             if (p.body) lines.push(p.body);
-            if (p.foot) lines.push("", `_${p.foot}_`);
+            if (p.foot) lines.push("", header(3, P.hashiya), p.foot);
+            if (p.comment) lines.push("", header(3, P.comment), p.comment);
         }
         if (data._display) lines.push("", `> *${data._display}*`);
         else if (data.has_more) lines.push("", `*${L.more(String(data.next_start_page_id))}*`);

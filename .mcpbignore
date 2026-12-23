@@ -1,4 +1,4 @@
-# Ship the minimum viable bundle: dist/, helper/, manifest.json, README.md, LICENSE.
+# Ship the minimum viable bundle: dist/, helper/, manifest.json, README.md, LICENSE, icon.png.
 # Everything else is dev-only — test artifacts, source, build scripts, docs.
 
 .git/
@@ -7,6 +7,16 @@
 .mcpbignore
 .nvmrc
 CLAUDE.md
+AGENTS.md
+UPSTREAM.md
+.agents/
+skills-lock.json
+skills/
+.dsh/
+.mimosa/
+.tmp.driveupload/
+.tmp.drivedownload/
+scratch/
 coverage/
 docs/
 libs-cache/

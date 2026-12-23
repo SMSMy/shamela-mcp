@@ -11,14 +11,14 @@ import { searchQuranLabels } from "../i18n/tools/searchQuran.js";
 import { droppedNote } from "../i18n/tools/droppedWords.js";
 
 export const searchQuranInputShape = {
-    query: z.string().min(1).describe("Arabic phrase. Searches against the Egyptian إملائي (writing-style) text of all 6,236 verses. Single-word queries also match prefixed forms (e.g. «الصبر» matches «بالصبر»); their results are ordered by mushaf position (aya_id), not relevance."),
+    query: z.string().min(1).describe("Quranic text query."),
     options: z
         .object({
             wildcards: OptionsInputShape.wildcards,
         })
         .strict()
         .optional()
-        .describe("Currently only the `wildcards` flag is honored. The Quranic index ships pre-built and zero-config."),
+        .describe("Only wildcards is supported."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

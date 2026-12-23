@@ -114,4 +114,20 @@ describe("a hadith found in the hashiya is never shown as the author's words", (
             resetLangForTesting();
         }
     });
+
+    it("explains an empty takhrij explicitly when text matches exist", async () => {
+        resetLangForTesting();
+        const r = await run([BODY_ONLY]);
+        expect(r.structuredContent.takhrij).toEqual([]);
+        expect(r.structuredContent.takhrij_note).toContain("hadeeth.db");
+        const md = (await run([BODY_ONLY], "markdown")).content[0]!.text;
+        expect(md).toContain("hadeeth.db");
+    });
+
+    it("does not add a takhrij note when nothing matched", async () => {
+        resetLangForTesting();
+        const r = await run([]);
+        expect(r.structuredContent.matches).toEqual([]);
+        expect(r.structuredContent.takhrij_note).toBeUndefined();
+    });
 });

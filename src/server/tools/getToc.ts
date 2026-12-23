@@ -10,10 +10,10 @@ import { getTocLabels } from "../i18n/tools/getToc.js";
 import { requireDownloadedBook } from "../gate.js";
 
 export const getTocInputShape = {
-    book_id: z.number().int().positive().describe("The book id."),
-    parent_id: z.number().int().min(0).default(0).describe("Title id whose children to expand. 0 (default) returns top-level chapters."),
-    depth: z.number().int().min(1).max(5).default(1).describe("How many levels deep to recurse (1–5, default 1)."),
-    containing_page_id: z.number().int().positive().optional().describe("Alternate mode: instead of returning a subtree, return the ancestor chain (root → leaf chapter) for this page."),
+    book_id: z.number().int().positive().describe("Book ID."),
+    parent_id: z.number().int().min(0).default(0).describe("Title ID whose children to expand (0 = top level)."),
+    depth: z.number().int().min(1).max(5).default(1).describe("Tree depth (1-5, default 1)."),
+    containing_page_id: z.number().int().positive().optional().describe("Return ancestor chain for this page instead of a subtree."),
     ...ResponseFormatInput };
 export const getTocInput = z.object(getTocInputShape).strict();
 

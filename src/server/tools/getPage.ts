@@ -15,31 +15,18 @@ import { getPageLabels } from "../i18n/tools/getPage.js";
 import { requireDownloadedBook } from "../gate.js";
 
 export const getPageInputShape = {
-    book_id: z.number().int().positive().describe("The book id."),
-    page_id: z.number().int().positive().describe("The page id (Lucene/SQLite internal id, not the printed page number)."),
-    keep_html: z.boolean().default(false).describe("If true, preserve inline HTML markers (e.g. <span data-type='title'>). Default false strips them for plain Arabic display."),
-    body_part: z
-        .number()
-        .int()
-        .min(1)
-        .default(1)
-        .describe(
-            `For long pages: when the body exceeds ~${PAGE_BODY_BUDGET} characters it is split into parts. Pass the 1-based part to read (default 1). The response reports body_part/body_total_parts/body_has_more; request the next part by incrementing. The footnote/comment are returned with part 1.`,
-        ),
-    around_phrase: z
-        .string()
-        .min(2)
-        .optional()
-        .describe(
-            "Return only the window around this phrase instead of the page body — for when you already know the wording and want to read it in its sentence. Matching ignores diacritics, so the phrase may be typed bare. If the phrase is not on the page the body comes back as normal with a note saying so; nothing approximate is ever returned. Ignored when the page has no body. Example: shamela_get_page({book_id:9942, page_id:63, around_phrase:'الوضوء لا ينتقض'}).",
-        ),
+    book_id: z.number().int().positive().describe("Book ID."),
+    page_id: z.number().int().positive().describe("Internal page ID (not printed page number)."),
+    keep_html: z.boolean().default(false).describe("Keep inline HTML markers."),
+    body_part: z.number().int().min(1).default(1).describe("1-based part for long-page bodies."),
+    around_phrase: z.string().min(2).optional().describe("Return window around this phrase."),
     around_radius: z
         .number()
         .int()
         .min(40)
         .max(2000)
         .default(300)
-        .describe("Characters to keep either side of `around_phrase` (40–2000, default 300). Snapped outward to word boundaries."),
+        .describe("Characters either side of around_phrase (40-2000)."),
     ...ResponseFormatInput };
 export const getPageInput = z.object(getPageInputShape).strict();
 

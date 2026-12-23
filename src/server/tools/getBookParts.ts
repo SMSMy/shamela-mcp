@@ -9,7 +9,7 @@ import { getBookPartsLabels } from "../i18n/tools/getBookParts.js";
 import { requireDownloadedBook } from "../gate.js";
 
 export const getBookPartsInputShape = {
-    book_id: z.number().int().positive().describe("The book id."),
+    book_id: z.number().int().positive().describe("Book ID."),
     ...ResponseFormatInput };
 export const getBookPartsInput = z.object(getBookPartsInputShape).strict();
 

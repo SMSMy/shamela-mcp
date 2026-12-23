@@ -120,6 +120,8 @@ describe("the server speaks the configured language", () => {
             ["الأدوات", "الأدوات"],
             ["tools", "الأدوات"],
             ["TIPS", "النصائح"],
+            ["القواعد", "القواعد"],
+            ["rules", "القواعد"],
             ["all", "الكل"],
             ["الكل", "الكل"],
         ] as const) {

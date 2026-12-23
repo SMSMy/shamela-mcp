@@ -26,35 +26,21 @@ function errText(r: CallResult): string {
 }
 
 const EXPECTED_TOOL_NAMES = [
-    "shamela_search_pages",
+    "shamela_search",
     "shamela_search_titles",
-    "shamela_search_books",
-    "shamela_search_authors",
-    "shamela_get_page",
+    "shamela_read",
     "shamela_get_toc",
+    "shamela_find",
     "shamela_get_book",
     "shamela_get_author",
     "shamela_list_categories",
-    "shamela_resolve",
-    "shamela_get_pages_range",
-    "shamela_get_book_section",
+    "shamela_list_books",
     "shamela_get_citation",
-    "shamela_search_quran",
-    "shamela_get_aya",
-    "shamela_get_tafseer_of_aya",
-    "shamela_get_books_for_hadith",
-    "shamela_list_downloaded_books",
-    "shamela_get_book_parts",
-    "shamela_get_page_services",
-    "shamela_search_phrase",
-    "shamela_search_hadith",
+    "shamela_quran",
+    "shamela_tafsir",
+    "shamela_hadith",
     "shamela_health",
-    "shamela_search_exact",
-    "shamela_search_boolean",
     "shamela_root_stats",
-    "shamela_books_by_period",
-    "shamela_list_tafsirs_for_aya",
-    "shamela_get_tafseer_texts",
     "shamela_guide",
     "shamela_suggest_download",
     "shamela_verify_quote",
@@ -163,7 +149,7 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.section).toBe("الأدوات");
             expect(sc.text).toBe(buildGuideSectionText("الأدوات"));
             // Contains a tool name…
-            expect(sc.text).toContain("shamela_search_pages");
+            expect(sc.text).toContain("shamela_search");
             // …but not the tips section, and it is strictly smaller than the full guide.
             expect(sc.text).not.toContain("نصائح الباحث");
             expect(sc.text.length).toBeLessThan(buildGuideText().length);
@@ -226,10 +212,11 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
         });
     });
 
-    it("shamela_search_pages('الكلام', book=9942) returns 9 hits via the protocol", async () => {
+    it("shamela_search('الكلام', book=9942) returns 9 hits via the protocol", async () => {
         const result = await client.callTool({
-            name: "shamela_search_pages",
+            name: "shamela_search",
             arguments: {
+                mode: "pages",
                 query: "الكلام",
                 scope: { book_ids: [FIXTURE_BOOK_ID] },
                 limit: 20,
@@ -254,9 +241,9 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
 
     it("returns isError=true for malformed input (missing required field)", async () => {
         const result = await client.callTool({
-            name: "shamela_search_pages",
+            name: "shamela_search",
             arguments: {
-                // missing required `query` — Zod input validation should reject.
+                // missing required `query` for default mode='pages'
             },
         });
         expect(result.isError).toBe(true);
@@ -297,27 +284,27 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.total_hits).toBeGreaterThanOrEqual(1);
         });
 
-        it("shamela_search_books", async () => {
+        it("shamela_find (target=books)", async () => {
             const r = (await client.callTool({
-                name: "shamela_search_books",
-                arguments: { query: "علم", limit: 5, offset: 0, response_format: "json" },
+                name: "shamela_find",
+                arguments: { target: "books", query: "علم", limit: 5, offset: 0, response_format: "json" },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
             expect((r.structuredContent as { total_hits: number }).total_hits).toBeGreaterThanOrEqual(1);
         });
 
-        it("shamela_search_authors", async () => {
+        it("shamela_find (target=authors)", async () => {
             const r = (await client.callTool({
-                name: "shamela_search_authors",
-                arguments: { query: "ابن", limit: 5, offset: 0, response_format: "json" },
+                name: "shamela_find",
+                arguments: { target: "authors", query: "ابن", limit: 5, offset: 0, response_format: "json" },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
             expect((r.structuredContent as { total_hits: number }).total_hits).toBeGreaterThanOrEqual(1);
         });
 
-        it("shamela_get_page", async () => {
+        it("shamela_read (single page)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_page",
+                name: "shamela_read",
                 arguments: {
                     book_id: FIXTURE_BOOK_ID,
                     page_id: 17,
@@ -329,6 +316,86 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             const sc = r.structuredContent as { body: string; next_page_id: number };
             expect(sc.body.length).toBeGreaterThan(0);
             expect(sc.next_page_id).toBe(18);
+        });
+
+        it("shamela_read (printed_page resolves to the same page_id)", async () => {
+            const first = (await client.callTool({
+                name: "shamela_read",
+                arguments: { book_id: FIXTURE_BOOK_ID, page_id: 17, response_format: "json" },
+            })) as CallResult;
+            expect(first.isError, errText(first)).toBeFalsy();
+            const printed = (first.structuredContent as { printed_page: string | null }).printed_page;
+            expect(printed).toBeTruthy();
+            const r = (await client.callTool({
+                name: "shamela_read",
+                arguments: {
+                    book_id: FIXTURE_BOOK_ID,
+                    printed_page: printed!,
+                    response_format: "json",
+                },
+            })) as CallResult;
+            expect(r.isError, errText(r)).toBeFalsy();
+            const sc = r.structuredContent as {
+                page_id: number;
+                resolved_from_printed_page?: boolean;
+            };
+            expect(sc.page_id).toBe(17);
+            expect(sc.resolved_from_printed_page).toBe(true);
+        });
+
+        it("shamela_read (batch of non-consecutive pages, across books when available)", async () => {
+            const items: Array<{ book_id: number; page_id: number }> = [
+                { book_id: FIXTURE_BOOK_ID, page_id: 17 },
+            ];
+            for (const id of Array.from(backend.catalog.downloadedBookIds())) {
+                if (id === FIXTURE_BOOK_ID) continue;
+                try {
+                    const rows = await backend.pages.getPagesRange(id, 1, 1);
+                    if (rows[0]) {
+                        items.push({ book_id: id, page_id: rows[0].page_id });
+                        break;
+                    }
+                } catch {
+                    // Skip unreadable books and try the next downloaded one.
+                }
+            }
+            if (items.length === 1) items.push({ book_id: FIXTURE_BOOK_ID, page_id: 20 });
+            const r = (await client.callTool({
+                name: "shamela_read",
+                arguments: { pages: items, response_format: "json" },
+            })) as CallResult;
+            expect(r.isError, errText(r)).toBeFalsy();
+            const sc = r.structuredContent as {
+                returned: number;
+                pages: Array<{
+                    book_id: number;
+                    page_id: number;
+                    body: string;
+                    foot: string;
+                    citation: string;
+                }>;
+            };
+            expect(sc.returned).toBe(items.length);
+            expect(sc.pages.map((p) => p.book_id)).toEqual(items.map((i) => i.book_id));
+            for (const p of sc.pages) {
+                expect(p.citation.length).toBeGreaterThan(0);
+                expect(typeof p.body).toBe("string");
+                expect(typeof p.foot).toBe("string");
+            }
+        });
+
+        it("shamela_read rejects conflicting mode parameters with BAD_ARG", async () => {
+            const r = (await client.callTool({
+                name: "shamela_read",
+                arguments: {
+                    book_id: FIXTURE_BOOK_ID,
+                    page_id: 17,
+                    printed_page: 22,
+                    response_format: "json",
+                },
+            })) as CallResult;
+            expect(r.isError).toBe(true);
+            expect(errText(r)).toContain("BAD_ARG");
         });
 
         it("shamela_get_toc (subtree mode)", async () => {
@@ -393,9 +460,9 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.total).toBeGreaterThan(0);
         });
 
-        it("shamela_resolve", async () => {
+        it("shamela_find (target=all resolve)", async () => {
             const r = (await client.callTool({
-                name: "shamela_resolve",
+                name: "shamela_find",
                 arguments: {
                     query: "ابن عثيمين",
                     type: "any",
@@ -411,9 +478,9 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.authors.length + sc.books.length).toBeGreaterThan(0);
         });
 
-        it("shamela_get_pages_range", async () => {
+        it("shamela_read (consecutive range)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_pages_range",
+                name: "shamela_read",
                 arguments: {
                     book_id: FIXTURE_BOOK_ID,
                     start_page_id: 1,
@@ -428,7 +495,7 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.pages.every((p) => p.body.length > 0)).toBe(true);
         });
 
-        it("shamela_get_book_section (chained from get_toc)", async () => {
+        it("shamela_read (section, chained from get_toc)", async () => {
             const tocR = (await client.callTool({
                 name: "shamela_get_toc",
                 arguments: {
@@ -443,7 +510,7 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             }).titles[0]!.title_id;
 
             const r = (await client.callTool({
-                name: "shamela_get_book_section",
+                name: "shamela_read",
                 arguments: {
                     book_id: FIXTURE_BOOK_ID,
                     title_id: titleId,
@@ -487,9 +554,9 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.notes.length).toBeGreaterThanOrEqual(1);
         });
 
-        it("shamela_search_quran", async () => {
+        it("shamela_quran (query)", async () => {
             const r = (await client.callTool({
-                name: "shamela_search_quran",
+                name: "shamela_quran",
                 arguments: {
                     query: "الرحمن",
                     limit: 5,
@@ -502,9 +569,9 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.total_hits).toBeGreaterThanOrEqual(1);
         });
 
-        it("shamela_get_aya (aya_id=1)", async () => {
+        it("shamela_quran (aya_id=1)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_aya",
+                name: "shamela_quran",
                 arguments: { aya_id: 1, response_format: "json" },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
@@ -512,19 +579,35 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.aya_id).toBe(1);
         });
 
-        it("shamela_get_aya (surah=1, aya=1)", async () => {
+        it("shamela_quran (surah=1, aya=1)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_aya",
+                name: "shamela_quran",
                 arguments: { surah: 1, aya: 1, response_format: "json" },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
             expect((r.structuredContent as { aya_id: number }).aya_id).toBe(1);
         });
 
-        it("shamela_get_tafseer_of_aya (success or SERVICE_KEY_NOT_FOUND)", async () => {
+        it("shamela_quran (short range)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_tafseer_of_aya",
-                arguments: { aya_id: 1, downloaded_only: false, response_format: "json" },
+                name: "shamela_quran",
+                arguments: { aya_from: 1, aya_to: 3, response_format: "json" },
+            })) as CallResult;
+            expect(r.isError, errText(r)).toBeFalsy();
+            const sc = r.structuredContent as {
+                mode: string;
+                count: number;
+                ayat: Array<{ aya_id: number }>;
+            };
+            expect(sc.mode).toBe("range");
+            expect(sc.count).toBe(3);
+            expect(sc.ayat.map((a) => a.aya_id)).toEqual([1, 2, 3]);
+        });
+
+        it("shamela_tafsir (mode=curated: success or SERVICE_KEY_NOT_FOUND)", async () => {
+            const r = (await client.callTool({
+                name: "shamela_tafsir",
+                arguments: { mode: "curated", aya_id: 1, downloaded_only: false, response_format: "json" },
             })) as CallResult;
             if (r.isError) {
                 expect(errText(r)).toContain("SERVICE_KEY_NOT_FOUND");
@@ -534,10 +617,10 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             }
         });
 
-        it("shamela_list_tafsirs_for_aya (never errors for a valid aya; tri-state statuses)", async () => {
+        it("shamela_tafsir (mode=coverage: never errors for a valid aya; tri-state statuses)", async () => {
             const r = (await client.callTool({
-                name: "shamela_list_tafsirs_for_aya",
-                arguments: { surah: 2, aya: 255, response_format: "json" },
+                name: "shamela_tafsir",
+                arguments: { mode: "coverage", surah: 2, aya: 255, response_format: "json" },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
             const sc = r.structuredContent as {
@@ -577,10 +660,10 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             }
         });
 
-        it("shamela_get_tafseer_texts (structure + honest statuses; no text without an index entry)", async () => {
+        it("shamela_tafsir (mode=texts: structure + honest statuses; no text without an index entry)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_tafseer_texts",
-                arguments: { surah: 2, aya: 255, max_sources: 2, response_format: "json" },
+                name: "shamela_tafsir",
+                arguments: { mode: "texts", surah: 2, aya: 255, max_sources: 2, response_format: "json" },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
             const sc = r.structuredContent as {
@@ -614,10 +697,11 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             if (sc.total_indexed === 0) expect(sc.sources).toHaveLength(0);
         });
 
-        it("shamela_get_tafseer_texts (requested unindexed book gets a status row, never text)", async () => {
+        it("shamela_tafsir (mode=texts: requested unindexed book gets a status row, never text)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_tafseer_texts",
+                name: "shamela_tafsir",
                 arguments: {
+                    mode: "texts",
                     surah: 2,
                     aya: 255,
                     book_ids: [FIXTURE_BOOK_ID], // usul work, not a tafsir in the index
@@ -635,9 +719,9 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(row!.note?.length ?? 0).toBeGreaterThan(0);
         });
 
-        it("shamela_get_books_for_hadith (success or SERVICE_KEY_NOT_FOUND)", async () => {
+        it("shamela_hadith (hadith_key: success or SERVICE_KEY_NOT_FOUND)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_books_for_hadith",
+                name: "shamela_hadith",
                 arguments: { hadith_key: 1, downloaded_only: false, response_format: "json" },
             })) as CallResult;
             if (r.isError) {
@@ -647,7 +731,18 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             }
         });
 
-        it("shamela_list_downloaded_books", async () => {
+        it("shamela_hadith (query text search)", async () => {
+            const r = (await client.callTool({
+                name: "shamela_hadith",
+                arguments: { query: "الحديث", max_pages_scanned: 2, limit: 2, response_format: "json" },
+            })) as CallResult;
+            expect(r.isError, errText(r)).toBeFalsy();
+            const sc = r.structuredContent as { matches: unknown[]; takhrij: unknown[] };
+            expect(Array.isArray(sc.matches)).toBe(true);
+            expect(Array.isArray(sc.takhrij)).toBe(true);
+        });
+
+        it("shamela_list_books (downloaded)", async () => {
             // The fixture book is not necessarily in the first page on a large
             // library (ids are sorted ascending), so page through until found.
             type Out = {
@@ -665,7 +760,7 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             const maxPages = backend.catalog.bookCount() + 1;
             for (let page = 0; page < maxPages; page++) {
                 const r = (await client.callTool({
-                    name: "shamela_list_downloaded_books",
+                    name: "shamela_list_books",
                     arguments: { limit: 100, offset, response_format: "json" },
                 })) as CallResult;
                 expect(r.isError, errText(r)).toBeFalsy();
@@ -680,10 +775,21 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(found, `fixture book ${FIXTURE_BOOK_ID} not in downloaded list`).toBe(true);
         });
 
-        it("shamela_get_book_parts (single-volume fixture)", async () => {
+        it("shamela_list_books (temporal filter)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_book_parts",
-                arguments: { book_id: FIXTURE_BOOK_ID, response_format: "json" },
+                name: "shamela_list_books",
+                arguments: { composed_from: 600, composed_to: 700, limit: 3, response_format: "json" },
+            })) as CallResult;
+            expect(r.isError, errText(r)).toBeFalsy();
+            const sc = r.structuredContent as { filter: unknown; books: unknown[] };
+            expect(sc.filter).toBeDefined();
+            expect(Array.isArray(sc.books)).toBe(true);
+        });
+
+        it("shamela_get_book (include_parts, single-volume fixture)", async () => {
+            const r = (await client.callTool({
+                name: "shamela_get_book",
+                arguments: { book_id: FIXTURE_BOOK_ID, include_parts: true, response_format: "json" },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
             const sc = r.structuredContent as { is_multi_volume: boolean; total_pages: number };
@@ -691,14 +797,20 @@ describe("MCP server end-to-end (InMemoryTransport)", () => {
             expect(sc.total_pages).toBeGreaterThan(0);
         });
 
-        it("shamela_get_page_services (no services on fixture page)", async () => {
+        it("shamela_read (include_services, no services on fixture page)", async () => {
             const r = (await client.callTool({
-                name: "shamela_get_page_services",
-                arguments: { book_id: FIXTURE_BOOK_ID, page_id: 17, response_format: "json" },
+                name: "shamela_read",
+                arguments: {
+                    book_id: FIXTURE_BOOK_ID,
+                    page_id: 17,
+                    include_services: true,
+                    response_format: "json",
+                },
             })) as CallResult;
             expect(r.isError, errText(r)).toBeFalsy();
-            const sc = r.structuredContent as { has_services: boolean };
+            const sc = r.structuredContent as { has_services: boolean; body: string };
             expect(sc.has_services).toBe(false);
+            expect(sc.body.length).toBeGreaterThan(0);
         });
 
         it("markdown rendering produces text content", async () => {

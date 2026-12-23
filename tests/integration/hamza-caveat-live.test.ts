@@ -33,7 +33,7 @@ describe("a count that covers two words says so", () => {
         const caveats = r.structuredContent.caveats ?? [];
         expect(caveats).toHaveLength(1);
         expect(caveats[0]).toContain("بريء");
-        expect(caveats[0]).toContain("shamela_search_exact");
+        expect(caveats[0]).toContain("shamela_search");
         // The count is still reported — the caveat qualifies it, it does not
         // withhold it.
         expect(r.structuredContent.total_hits).toBeGreaterThan(0);

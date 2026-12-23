@@ -15,9 +15,7 @@ export const skillInputShape = {
     section: z
         .string()
         .default("الكل")
-        .describe(
-            "Which part of the researcher skill to return. Either language is accepted: 'الكل' / 'all' (default — the whole skill: its instructions, the search-decision rules, and the tools guide), 'المهارة' / 'skill' (the skill's own instructions only), 'القواعد' / 'rules' (the search decision rules only), or 'الأدوات' / 'tools' (the tools guide only). An unrecognized value falls back to the whole skill with a note.",
-        ),
+        .describe("Section: all/الكل, skill/المهارة, rules/القواعد, tools/الأدوات."),
     ...ResponseFormatInput,
 };
 export const skillInput = z.object(skillInputShape).strict();

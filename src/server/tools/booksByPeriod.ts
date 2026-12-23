@@ -46,50 +46,30 @@ export const booksByPeriodInputShape = {
         .min(1)
         .max(2000)
         .optional()
-        .describe(
-            "Hijri year, inclusive LOWER bound on book.book_date — Shamela's DATING year for the work, which is NOT the year it was written: it tracks the original author's death year and equals the main author's death year for 8,467 of 8,593 catalogue books. Use died_from for the main author's death. Pair with composed_to.",
-        ),
+        .describe("Hijri lower bound on Shamela dating year (book_date)."),
     composed_to: z
         .number()
         .int()
         .min(1)
         .max(2000)
         .optional()
-        .describe(
-            "Hijri year, inclusive UPPER bound on book.book_date — Shamela's dating year for the work, not the year it was written. Pair with composed_from.",
-        ),
+        .describe("Hijri upper bound on book_date."),
     died_from: z
         .number()
         .int()
         .min(1)
         .max(2000)
         .optional()
-        .describe(
-            "Hijri year, inclusive LOWER bound on the MAIN AUTHOR's death year (author.death_year). This is the dimension the catalogue actually records well. Pair with died_to.",
-        ),
+        .describe("Hijri lower bound on main author death year."),
     died_to: z
         .number()
         .int()
         .min(1)
         .max(2000)
         .optional()
-        .describe(
-            "Hijri year, inclusive UPPER bound on the MAIN AUTHOR's death year (author.death_year). Pair with died_from.",
-        ),
-    category_id: z
-        .number()
-        .int()
-        .positive()
-        .optional()
-        .describe(
-            "Optional: restrict to one category (use shamela_list_categories for IDs). Categories are flat in master.db.",
-        ),
-    downloaded_only: z
-        .boolean()
-        .default(false)
-        .describe(
-            "If true, restrict to books whose file is actually present on this machine — the only ones with searchable page content.",
-        ),
+        .describe("Hijri upper bound on main author death year."),
+    category_id: z.number().int().positive().optional().describe("Category ID."),
+    downloaded_only: z.boolean().default(false).describe("Downloaded books only."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

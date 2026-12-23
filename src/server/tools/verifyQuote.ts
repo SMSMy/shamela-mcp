@@ -46,14 +46,13 @@ import { ARABIC_PUNCT_RE, hamzaCollisionWords, normalizeArabic, tokenizeArabic }
 import { CatalogScope, type Catalog } from "../catalog.js";
 import { MAX_QUERY_TOKENS, SHAMELA_WEB } from "../constants.js";
 import { badArg, emptyScope } from "../errors.js";
-import { excerptAround } from "../excerpt.js";
 import type { Helper } from "../helper.js";
 import type { PageStore } from "../pages.js";
 import { ResponseFormatInput, ScopeInputShape, type ScopeInputType } from "../schemas.js";
 import { header, renderResponse, type RenderedResponse } from "../format.js";
 import { num, pick } from "../i18n/labels.js";
 import { verifyQuoteLabels, type VerifyNoteKey } from "../i18n/tools/verifyQuote.js";
-import { containsExact, type PreserveFlags } from "./searchExact.js";
+import { containsExact, normalizeExact, type PreserveFlags } from "./searchExact.js";
 
 /** Every distinction, preserved. The reading that earns the word «verbatim». */
 const STRICT: PreserveFlags = {
@@ -225,38 +224,15 @@ export function candidateTokens(tokens: string[]): string[] {
 }
 
 export const verifyQuoteInputShape = {
-    quote: z
-        .string()
-        .min(4)
-        .describe(
-            "The quotation to check, written as you have it — with whatever diacritics, hamza spellings and digits it carries. It is compared as typed; nothing is auto-corrected.",
-        ),
-    book_id: z
-        .number()
-        .int()
-        .positive()
-        .optional()
-        .describe("The book the quotation is credited to. Given, the check is about THAT book; omitted, the whole downloaded library is searched."),
-    page_id: z
-        .number()
-        .int()
-        .min(0)
-        .optional()
-        .describe(
-            "The page the quotation is credited to. Requires book_id. If the quotation is not there, the page whose PRINTED number equals this is checked too, and reported separately — that confusion is the commonest error in a hand-carried citation.",
-        ),
+    quote: z.string().min(4).describe("Quotation to verify (as typed)."),
+    book_id: z.number().int().positive().optional().describe("Credited book ID."),
+    page_id: z.number().int().min(0).optional().describe("Credited page ID (requires book_id)."),
     scope: z
         .object(ScopeInputShape)
         .strict()
         .optional()
-        .describe("Restrict the library-wide search (ignored when book_id is given)."),
-    limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(20)
-        .default(5)
-        .describe("Maximum places to report (1–20, default 5)."),
+        .describe("Scope for library-wide search."),
+    limit: z.number().int().min(1).max(20).default(5).describe("Max places to report (1-20, default 5)."),
     ...ResponseFormatInput,
 };
 export const verifyQuoteInput = z.object(verifyQuoteInputShape).strict();
@@ -350,23 +326,99 @@ export interface VerifyQuoteOutput {
 }
 
 /** Candidate pages fetched before verification; exactness only ever prunes. */
-const CANDIDATE_CAP = 60;
+export const CANDIDATE_CAP = 60;
+
+// i18n:arabic-data — punctuation/diacritic sets and digit table mirror
+// normalizeExact(..., LOOSE) so context matching agrees with the verifier.
+const LOOSE_PUNCT_CHAR_RE = /[،؛؞؟٭۔.,:;!?"'()[\]{}«»„“”‘’…–—-]/;
+const LOOSE_DIACRITICS_CHAR_RE = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/;
+const LOOSE_DIGIT_MAP: Record<string, string> = {
+    "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+    "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+    "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+    "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+};
+
+/**
+ * Normalize `input` exactly as normalizeExact(input, LOOSE) does, while
+ * keeping a map from each normalized char back to its position in `input`.
+ * The caller has already stripped HTML tags and normalized whitespace/NFC.
+ */
+function normalizeLooseWithMap(input: string): { text: string; map: number[] } {
+    const chars: string[] = [];
+    const map: number[] = [];
+    let pendingSpace = false;
+    let spaceAt = -1;
+    for (let i = 0; i < input.length; i++) {
+        let c = input[i]!;
+        if (c === "\u0640" || LOOSE_DIACRITICS_CHAR_RE.test(c)) continue;
+        if (LOOSE_PUNCT_CHAR_RE.test(c) || /\s/.test(c)) {
+            if (chars.length > 0) {
+                pendingSpace = true;
+                if (spaceAt < 0) spaceAt = i;
+            }
+            continue;
+        }
+        // i18n:arabic-data — hamza/letter folding mirrored from normalizeExact(LOOSE).
+        if (c === "ء") continue;
+        if (c === "آ" || c === "أ" || c === "إ" || c === "ٱ") c = "ا";
+        else if (c === "ى") c = "ي";
+        else if (c === "ة") c = "ه";
+        else if (c === "ؤ") c = "و";
+        else if (c === "ئ") c = "ي";
+        c = LOOSE_DIGIT_MAP[c] ?? c;
+
+        if (pendingSpace) {
+            chars.push(" ");
+            map.push(spaceAt);
+            pendingSpace = false;
+            spaceAt = -1;
+        }
+        chars.push(c);
+        map.push(i);
+    }
+    return { text: chars.join(""), map };
+}
 
 /**
  * The quotation in its sentence, drawn from the page's own text.
  *
  * Tags come out first: a window opening inside «<span data-type="title">»
- * prints the attributes as though they were the book's words. The fallback is
- * the head of the page — reached only when the offset scan and the exactness
- * comparison disagree about where the wording starts, which the differing
- * normalisers make possible, and an empty quotation of a page that certainly
- * holds the words would be the worse answer.
+ * prints the attributes as though they were the book's words. Matching uses
+ * the same LOOSE normalization as the verifier (punctuation folded to spaces,
+ * digits unified, diacritics/hamza folded), while offsets stay in the original
+ * page text so the reader sees the page's own wording. If the position cannot
+ * be located, the fallback says so instead of presenting the page head as
+ * though it were the matching context.
  */
-function quoteInContext(text: string, quote: string): string {
-    const clean = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-    const around = excerptAround(clean, quote, 160);
-    if (around) return around.text;
-    return clean.length > 320 ? `${clean.slice(0, 320).trim()} …` : clean;
+export function quoteInContext(
+    text: string,
+    quote: string,
+    fallback?: (head: string) => string,
+): string {
+    const clean = text
+        .replace(/<[^>]*>/g, " ")
+        .normalize("NFC")
+        .replace(/\s+/g, " ")
+        .trim();
+    if (!clean) return "";
+    const needle = normalizeExact(quote, LOOSE);
+    if (needle) {
+        const { text: normalized, map } = normalizeLooseWithMap(clean);
+        const at = normalized.indexOf(needle);
+        if (at >= 0) {
+            const rawStart = map[at]!;
+            const lastNorm = at + needle.length - 1;
+            const rawEnd = Math.min(clean.length, (map[lastNorm] ?? rawStart) + 1);
+            let start = Math.max(0, rawStart - 160);
+            let end = Math.min(clean.length, rawEnd + 160);
+            while (start > 0 && !/\s/.test(clean[start - 1]!)) start--;
+            while (end < clean.length && !/\s/.test(clean[end]!)) end++;
+            return clean.slice(start, end).trim();
+        }
+    }
+    const head = clean.length > 320 ? `${clean.slice(0, 320).trim()} …` : clean;
+    return (fallback ?? ((h) => `⚠️ ${h}`))(head);
 }
 
 export async function runVerifyQuote(
@@ -400,7 +452,9 @@ export async function runVerifyQuote(
 
     const noteKeys: VerifyNoteKey[] = [];
     const collisions = hamzaCollisionWords(args.quote);
-    const downloadedTotal = catalog.downloadedBookIds().size;
+    const downloadedIdsAtStart = catalog.downloadedBookIds();
+    const downloadedTotalAtStart = downloadedIdsAtStart.size;
+    const L = pick(verifyQuoteLabels);
 
     /** Read whole pages and judge the quotation against every field of each. */
     const judge = async (bookId: number, pageIds: number[]): Promise<QuoteLocation[]> => {
@@ -435,7 +489,7 @@ export async function runVerifyQuote(
             quote_words: words.length,
             // Around the wording, so the reader sees it in its sentence and can
             // judge whether what surrounds it changes what it means (item 98).
-            snippet: quoteInContext(page[field], around),
+            snippet: quoteInContext(page[field], around, L.snippetFallback),
             source_url: `${SHAMELA_WEB}/book/${bookId}/${page.page_id}`,
             readable,
         });
@@ -517,7 +571,7 @@ export async function runVerifyQuote(
     let locations: QuoteLocation[] = [];
     let claim: VerifyQuoteOutput["claim"];
     let confusion: VerifyQuoteOutput["printed_page_confusion"];
-    let searchedBooks = downloadedTotal;
+    let searchedBooks = downloadedTotalAtStart;
     let scoped = false;
 
     if (args.book_id !== undefined) {
@@ -529,7 +583,7 @@ export async function runVerifyQuote(
             ...(args.page_id !== undefined ? { page_id: args.page_id } : {}),
             downloaded,
         };
-        searchedBooks = 1;
+        searchedBooks = downloaded ? 1 : 0;
         scoped = true;
         if (!rec) noteKeys.push("unknown_book");
         if (!downloaded) {
@@ -571,7 +625,9 @@ export async function runVerifyQuote(
             const resolved = new CatalogScope(catalog).resolveBookIds(scopeInput);
             if (resolved.book_ids.length === 0) throw emptyScope(resolved.diagnostics);
             scopeBookKeys = resolved.book_ids.map(String);
-            searchedBooks = resolved.book_ids.length;
+            // Scope resolves against the catalogue; only downloaded books can
+            // actually be searched, and this count must not exceed the total.
+            searchedBooks = resolved.book_ids.filter((id) => catalog.isDownloaded(id)).length;
             scoped = true;
         }
         const hits = await candidatesFor(scopeBookKeys);
@@ -622,7 +678,7 @@ export async function runVerifyQuote(
     if (status === "partial") noteKeys.push("partial_wording");
     if (status === "not_found") noteKeys.push("not_found_here");
 
-    const L = pick(verifyQuoteLabels);
+    const downloadedTotal = Math.max(downloadedTotalAtStart, catalog.downloadedBookIds().size);
     const out: VerifyQuoteOutput = {
         quote: args.quote,
         checked,
@@ -632,7 +688,11 @@ export async function runVerifyQuote(
         locations,
         searched: { books: searchedBooks, downloaded_total: downloadedTotal, scoped },
         notes: [
-            ...noteKeys.map((k) => L.notes[k]),
+            ...noteKeys.map((k) =>
+                k === "candidates_capped"
+                    ? L.notes.candidates_capped(num(CANDIDATE_CAP))
+                    : (L.notes[k] as string),
+            ),
             // The index dissolves the hamza in «يء», so a candidate search for
             // such a word reaches a different word entirely. Named, because a
             // reader comparing two spellings has to know one of them was never
@@ -648,7 +708,16 @@ export async function runVerifyQuote(
         const lines = [header(1, L.heading)];
         lines.push(`> ${data.quote}`, "");
         lines.push(L.verdict[data.status]);
-        lines.push(L.checkedLine[data.checked](data.claim?.book_name ?? "", num(data.searched.books)));
+        const checkedBook = data.claim?.book_name ?? "";
+        lines.push(
+            data.checked === "claimed_book"
+                ? L.checkedLine.claimed_book(checkedBook, num(CANDIDATE_CAP))
+                : data.checked === "library"
+                  ? L.checkedLine.library(checkedBook, num(data.searched.books), num(CANDIDATE_CAP))
+                  : data.checked === "claimed_page"
+                    ? L.checkedLine.claimed_page(checkedBook)
+                    : L.checkedLine.nothing(checkedBook),
+        );
         if (data.printed_page_confusion) {
             lines.push(
                 "",
@@ -668,6 +737,7 @@ export async function runVerifyQuote(
                 lines.push(
                     `### ${l.book_name} — page_id=${String(l.page_id)}${l.printed_page ? L.printedPage(num(l.printed_page)) : ""}`,
                 );
+                if (!l.readable) lines.push(`**${L.unreadableHit}**`, "");
                 if (l.author_name) lines.push(`*${l.author_name}*`);
                 const how =
                     l.match === "verbatim"

@@ -71,7 +71,7 @@ export const scanConsensusLabels: Slice<{
         suggestions: [
             "جرِّب اللفظ الذي يعنون به الفقهاء المسألة، لا وصفها («المسح على الخفين» لا «حكم مسح الجوارب»).",
             "وسِّع `distance`؛ فالصيغة قد تتقدّم المسألة بسطرٍ كامل.",
-            "أو ابحث في المسألة نفسها بـ shamela_search_pages ثم اقرأ ما حولها.",
+            "أو ابحث في المسألة نفسها بـ shamela_search ثم اقرأ ما حولها.",
         ],
     },
     en: {
@@ -112,7 +112,7 @@ export const scanConsensusLabels: Slice<{
         suggestions: [
             "Use the phrase the jurists title the question with, not a description of it.",
             "Widen `distance`: the formula can stand a full line away from the subject.",
-            "Or search the subject itself with shamela_search_pages and read around the hits.",
+            "Or search the subject itself with shamela_search and read around the hits.",
         ],
     },
 };

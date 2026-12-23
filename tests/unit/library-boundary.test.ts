@@ -25,8 +25,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer, registerAllTools } from "../../src/server/index.js";
 import type { Helper, ShamelaDb, ShamelaPaths, SqlStatement } from "../../src/server/index.js";
 
-/** Every tool this build registers. The count is asserted, not assumed. */
-const EXPECTED_TOOL_COUNT = 35;
+/** Every tool this build registers in full mode. The count is asserted, not assumed. */
+const EXPECTED_TOOL_COUNT = 21;
 
 const FAKE_PATHS: ShamelaPaths = {
     installRoot: "/nowhere/shamela",
@@ -117,6 +117,13 @@ describe("registerAllTools", () => {
         const { tools } = await client.listTools();
         expect(tools.length).toBe(EXPECTED_TOOL_COUNT);
         expect(tools.map((t) => t.name).filter((n) => !n.startsWith("shamela_"))).toEqual([]);
+        const names = new Set(tools.map((t) => t.name));
+        expect(names.has("shamela_search")).toBe(true);
+        // The four overlapping search tools were merged into shamela_search(mode).
+        expect(names.has("shamela_search_pages")).toBe(false);
+        expect(names.has("shamela_search_phrase")).toBe(false);
+        expect(names.has("shamela_search_exact")).toBe(false);
+        expect(names.has("shamela_search_boolean")).toBe(false);
     });
 
     it("touches nothing environment-specific until a tool is actually called", () => {
@@ -155,12 +162,17 @@ describe("registerAllTools", () => {
         // input schema a remote client sees must be the one the extension's
         // client sees, `additionalProperties` and all.
         const { tools } = await client.listTools();
-        const getPage = tools.find((t) => t.name === "shamela_get_page");
-        expect(getPage?.inputSchema).toMatchObject({
+        const readTool = tools.find((t) => t.name === "shamela_read");
+        expect(readTool?.inputSchema).toMatchObject({
             type: "object",
             additionalProperties: false,
-            required: ["book_id", "page_id"],
         });
+        const props = (readTool?.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
+        expect(props).toHaveProperty("book_id");
+        expect(props).toHaveProperty("page_id");
+        expect(props).toHaveProperty("printed_page");
+        expect(props).toHaveProperty("pages");
+        expect(props).toHaveProperty("include_services");
     });
 
     it("shamela_skill says honestly when the host embeds no skill documents", async () => {

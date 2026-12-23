@@ -9,9 +9,15 @@ import { num, pick } from "../i18n/labels.js";
 import { getAyaLabels } from "../i18n/tools/getAya.js";
 
 export const getAyaInputShape = {
-    aya_id: z.number().int().min(1).max(6236).optional().describe("Cumulative aya id, 1..6236. Mutually exclusive with surah/aya."),
-    surah: z.number().int().min(1).max(114).optional().describe("Surah number 1..114. Pair with `aya`."),
-    aya: z.number().int().min(1).optional().describe("Aya number within the surah, 1..N. Pair with `surah`."),
+    aya_id: z
+        .number()
+        .int()
+        .min(1)
+        .max(6236)
+        .optional()
+        .describe("Cumulative aya ID (1-6236); mutually exclusive with surah/aya."),
+    surah: z.number().int().min(1).max(114).optional().describe("Surah number (1-114)."),
+    aya: z.number().int().min(1).optional().describe("Aya number within the surah."),
     ...ResponseFormatInput,
 };
 export const getAyaInput = z.object(getAyaInputShape).strict();

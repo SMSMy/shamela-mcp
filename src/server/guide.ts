@@ -21,7 +21,7 @@ import { messages } from "./i18n/index.js";
  * The English names are aliases onto the same parts, so a user reading the
  * guide in English can ask for a section in the language they are reading.
  */
-export const GUIDE_SECTION_NAMES = ["الكل", "الأدوات", "النصائح"] as const;
+export const GUIDE_SECTION_NAMES = ["الكل", "القواعد", "الأدوات", "النصائح"] as const;
 export type GuideSectionName = (typeof GUIDE_SECTION_NAMES)[number];
 
 /** What a caller may type, in either language, for each part. */
@@ -32,6 +32,9 @@ const SECTION_ALIASES: Record<string, GuideSectionName> = Object.assign(Object.c
     "الكل": "الكل",
     all: "الكل",
     full: "الكل",
+    "القواعد": "القواعد",
+    rules: "القواعد",
+    instructions: "القواعد",
     "الأدوات": "الأدوات",
     tools: "الأدوات",
     "النصائح": "النصائح",
@@ -45,7 +48,7 @@ export function resolveGuideSection(raw: string): GuideSectionName | null {
 
 export function buildGuideText(): string {
     const g = messages().guide;
-    return `${g.intro}\n\n${g.tools}\n\n${g.tips}\n`;
+    return `${g.intro}\n\n${g.rules}\n\n${g.tools}\n\n${g.tips}\n`;
 }
 
 /**
@@ -55,6 +58,8 @@ export function buildGuideText(): string {
 export function buildGuideSectionText(section: GuideSectionName): string {
     const g = messages().guide;
     switch (section) {
+        case "القواعد":
+            return `${g.rules}\n`;
         case "الأدوات":
             return `${g.tools}\n`;
         case "النصائح":

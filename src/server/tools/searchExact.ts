@@ -172,38 +172,24 @@ function exactSnippet(raw: string, needle: string, flags: PreserveFlags, window 
 // --- Input schema ------------------------------------------------------------
 
 export const searchExactInputShape = {
-    query: z
-        .string()
-        .min(1)
-        .describe(
-            "The exact Arabic string to find. Type it WITH the diacritics / hamza form / digit system you want preserved (the query is NOT auto-diacritized). Multiple words are matched as written; the `preserve` flags decide which distinctions are enforced.",
-        ),
+    query: z.string().min(1).describe("Exact Arabic string to find."),
     preserve: z
         .object({
-            preserve_diacritics: z
-                .boolean()
-                .default(false)
-                .describe("Enforce التشكيل exactly: «عِلْم» will not match «عَلَم». The query's own diacritics are honored verbatim."),
-            preserve_hamza: z
-                .boolean()
-                .default(false)
-                .describe("Enforce hamza/alef forms exactly: «أحمد» will not match «احمد»; ٱآأإ, ؤ, ئ, ء, ى, ة are all kept distinct."),
-            preserve_digits: z
-                .boolean()
-                .default(false)
-                .describe("Distinguish digit systems: Arabic-Indic «٢٥٥» will not match Western «255» (and vice-versa)."),
+            preserve_diacritics: z.boolean().default(false).describe("Enforce diacritics exactly."),
+            preserve_hamza: z.boolean().default(false).describe("Enforce hamza forms exactly."),
+            preserve_digits: z.boolean().default(false).describe("Distinguish digit systems."),
         })
         .strict()
         .refine(
             (p) => p.preserve_diacritics || p.preserve_hamza || p.preserve_digits,
-            { message: "Enable at least one of preserve_diacritics / preserve_hamza / preserve_digits — otherwise use shamela_search_pages." },
+            { message: "Enable at least one of preserve_diacritics / preserve_hamza / preserve_digits — otherwise use shamela_search(mode='pages')." },
         )
-        .describe("Which distinctions to enforce during stage-2 verification. At least one must be true."),
+        .describe("Exactness flags (at least one true)."),
     scope: z
         .object(ScopeInputShape)
         .strict()
         .optional()
-        .describe("Restrict to books/authors/categories/period. Strongly recommended for large libraries so the candidate window covers the topic."),
+        .describe("Scope filter."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };

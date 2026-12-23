@@ -59,7 +59,7 @@ describe("language resolution", () => {
         process.env.SHAMELA_LANG = "en";
         resetLangForTesting();
         expect(currentLang()).toBe("en");
-        expect(messages().toolTitles.shamela_get_page).toBe(en.toolTitles.shamela_get_page);
+        expect(messages().toolTitles.shamela_read).toBe(en.toolTitles.shamela_read);
 
         // Changing it mid-process must NOT take effect: the server registered
         // its tool titles at startup, and a catalogue that changed underneath
@@ -77,13 +77,24 @@ describe("catalogue completeness", () => {
         expect(SUPPORTED_LANGS).toContain("ar");
     });
 
-    it("no translated string is empty", () => {
+    it("no translated string is empty, and instructions stay to two lines", () => {
         for (const lang of SUPPORTED_LANGS) {
             const m = messages(lang);
             expect(m.instructions.trim().length, `${lang}.instructions`).toBeGreaterThan(200);
+            expect(
+                m.instructions.trim().split("\n").length,
+                `${lang}.instructions should be two lines or fewer`,
+            ).toBeLessThanOrEqual(2);
+            expect(
+                m.compactInstructions.trim().split("\n").length,
+                `${lang}.compactInstructions should be two lines or fewer`,
+            ).toBeLessThanOrEqual(2);
             expect(m.schemaDoc.trim().length, `${lang}.schemaDoc`).toBeGreaterThan(50);
             for (const [tool, title] of Object.entries(m.toolTitles)) {
                 expect(title.trim().length, `${lang}.toolTitles.${tool}`).toBeGreaterThan(0);
+            }
+            for (const [tool, title] of Object.entries(m.compactToolTitles)) {
+                expect(title.trim().length, `${lang}.compactToolTitles.${tool}`).toBeGreaterThan(0);
             }
             for (const [res, v] of Object.entries(m.resources)) {
                 expect(v.title.trim().length, `${lang}.resources.${res}.title`).toBeGreaterThan(0);
@@ -115,6 +126,10 @@ describe("catalogue completeness", () => {
             expect(arabic.test(v.description), `en.resources.${res}.description still Arabic`).toBe(false);
         }
         expect(arabic.test(en.instructions)).toBe(false);
+        expect(arabic.test(en.compactInstructions)).toBe(false);
+        for (const [tool, title] of Object.entries(en.compactToolTitles)) {
+            expect(arabic.test(title), `en.compactToolTitles.${tool} still Arabic: ${title}`).toBe(false);
+        }
         expect(arabic.test(en.errors.bookNotFound(1))).toBe(false);
     });
 
@@ -124,6 +139,7 @@ describe("catalogue completeness", () => {
             expect(arabic.test(title), `ar.toolTitles.${tool} is not Arabic: ${title}`).toBe(true);
         }
         expect(arabic.test(ar.instructions)).toBe(true);
+        expect(arabic.test(ar.compactInstructions)).toBe(true);
     });
 
     it("errors carry their arguments through in every language", () => {

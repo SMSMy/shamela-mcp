@@ -62,14 +62,14 @@ export const getTafseerTextsLabels: Slice<{
         printedPage: (page) => `ص ${page}`,
         sep: "، ",
         coverageNote:
-            "لا يُجلب نصٌّ إلا حيث تحدَّد موضع الآية: إمّا من فهرس الشاملة المنتقى، وإمّا من فهرسٍ يُبنى من عناوين الكتاب نفسه — وهذا يبلغ أكثر تفاسيرك المنزَّلة لا القليل منها. وما لم يتحدَّد موضعه فيه لم يُجلب، وليس ذلك دليلًا على خلوّه من الكلام على الآية — استعرض التغطية بـ shamela_list_tafsirs_for_aya وتصفَّح الباقي بفهرسه (shamela_get_toc).",
+            "لا يُجلب نصٌّ إلا حيث تحدَّد موضع الآية: إمّا من فهرس الشاملة المنتقى، وإمّا من فهرسٍ يُبنى من عناوين الكتاب نفسه — وهذا يبلغ أكثر تفاسيرك المنزَّلة لا القليل منها. وما لم يتحدَّد موضعه فيه لم يُجلب، وليس ذلك دليلًا على خلوّه من الكلام على الآية — استعرض التغطية بـ shamela_tafsir(mode='coverage') وتصفَّح الباقي بفهرسه (shamela_get_toc).",
         statusNote: {
             indexPending: "لم يُفهرس هذا الكتاب بعد في هذه الجلسة؛ أعد الطلب ليُستكمل.",
             noEntryForThisAya:
                 "الكتاب مشارك في فهرس الشاملة لكن لا مدخل له لهذه الآية، ولا علامة لها في عناوينه؛ لا يُجلب نص بلا تحديد موضع تفاديًا للنسبة الخاطئة.",
             notIndexed:
                 "لم نجد ما يحدّد موضع الآية في هذا الكتاب — لا في فهرس الشاملة ولا في عناوينه؛ وليس ذلك دليلًا على خلوّه من تفسيرها، فتصفَّحه بـ shamela_get_toc.",
-            notFound: "لا يوجد في فهرس الشاملة كتابٌ بهذا الرقم، فلا شيء يُقرأ منه. تحقّق من الرقم بـ shamela_resolve أو shamela_search_books.",
+            notFound: "لا يوجد في فهرس الشاملة كتابٌ بهذا الرقم، فلا شيء يُقرأ منه. تحقّق من الرقم بـ shamela_find.",
             notDownloaded: "موضع الآية معلوم في هذا الكتاب لكنه غير منزَّل محليًّا فلا يمكن قراءة نصه.",
         },
         groupNote: "هذا الموضع يغطي مجموعة آيات هذه الآية إحداها، لا الآية وحدها.",
@@ -87,7 +87,7 @@ export const getTafseerTextsLabels: Slice<{
             return `\`الموضع من عناوين الكتاب نفسه — ${trust}${span}.\``;
         },
         continuation: (bookId, pageId, hasMore, nextPageId) =>
-            `التفسير قد يمتد؛ ${hasMore ? `لبقية هذه الصفحة استخدم shamela_get_page(book_id=${bookId}, page_id=${pageId}, body_part=2)` : ""}${hasMore && nextPageId !== null ? "، و" : ""}${nextPageId !== null ? `للصفحة التالية next_page_id=${nextPageId}` : ""}.`,
+            `التفسير قد يمتد؛ ${hasMore ? `لبقية هذه الصفحة استخدم shamela_read(book_id=${bookId}, page_id=${pageId}, body_part=2)` : ""}${hasMore && nextPageId !== null ? "، و" : ""}${nextPageId !== null ? `للصفحة التالية next_page_id=${nextPageId}` : ""}.`,
         trimmed: (fetched, budgetCut, remainingIds) =>
             `اقتُصِر على ${fetched} مصدرًا${budgetCut ? " لضبط الحجم" : ""}؛ لبقية المصادر أعد الاستدعاء بـ \`book_ids=[${remainingIds.join(", ")}]\`.`,
     },
@@ -99,7 +99,7 @@ export const getTafseerTextsLabels: Slice<{
         printedPage: (page) => `p. ${page}`,
         sep: ", ",
         coverageNote:
-            "No text is fetched except where the verse was actually placed — from Shamela's curated index, or from an index built from the book's own chapter headings, which reaches most of your downloaded tafsirs rather than a few of them. A book the verse could not be placed in was not fetched, and that is no proof it says nothing about the verse — review the coverage with shamela_list_tafsirs_for_aya, and browse the rest by table of contents (shamela_get_toc).",
+            "No text is fetched except where the verse was actually placed — from Shamela's curated index, or from an index built from the book's own chapter headings, which reaches most of your downloaded tafsirs rather than a few of them. A book the verse could not be placed in was not fetched, and that is no proof it says nothing about the verse — review the coverage with shamela_tafsir(mode='coverage'), and browse the rest by table of contents (shamela_get_toc).",
         statusNote: {
             indexPending: "This book has not been indexed yet in this session; ask again to finish it.",
             noEntryForThisAya:
@@ -107,7 +107,7 @@ export const getTafseerTextsLabels: Slice<{
             notIndexed:
                 "Nothing fixes the place of this aya in this book — neither Shamela's index nor the book's own chapter titles; that is no proof it does not comment on the aya, so browse it with shamela_get_toc.",
             notFound:
-                "No book in Shamela's catalogue carries this id, so there is nothing to read from it. Check the id with shamela_resolve or shamela_search_books.",
+                "No book in Shamela's catalogue carries this id, so there is nothing to read from it. Check the id with shamela_find.",
             notDownloaded:
                 "The aya is located in this book, but the book is not downloaded on this machine, so its text cannot be read.",
         },
@@ -126,7 +126,7 @@ export const getTafseerTextsLabels: Slice<{
             return `\`Placed by the book's own chapter headings — ${trust}${span}.\``;
         },
         continuation: (bookId, pageId, hasMore, nextPageId) =>
-            `The commentary may run on; ${hasMore ? `for the rest of this page use shamela_get_page(book_id=${bookId}, page_id=${pageId}, body_part=2)` : ""}${hasMore && nextPageId !== null ? ", and " : ""}${nextPageId !== null ? `for the next page next_page_id=${nextPageId}` : ""}.`,
+            `The commentary may run on; ${hasMore ? `for the rest of this page use shamela_read(book_id=${bookId}, page_id=${pageId}, body_part=2)` : ""}${hasMore && nextPageId !== null ? ", and " : ""}${nextPageId !== null ? `for the next page next_page_id=${nextPageId}` : ""}.`,
         trimmed: (fetched, budgetCut, remainingIds) =>
             `Stopped at ${fetched} ${plural(fetched, "source", "sources")}${budgetCut ? " to stay within the size budget" : ""}; for the rest, call again with \`book_ids=[${remainingIds.join(", ")}]\`.`,
     },

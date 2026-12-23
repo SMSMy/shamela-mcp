@@ -72,7 +72,7 @@ describe("get_tafseer_texts does not invite browsing a book that does not exist"
         for (const lang of ["ar", "en"] as const) {
             const note = getTafseerTextsLabels[lang].statusNote.notFound;
             expect(note, lang).toBeTruthy();
-            expect(note, lang).toMatch(/shamela_resolve|shamela_search_books/);
+            expect(note, lang).toMatch(/shamela_find/);
             // and it must not repeat the sentence that caused the problem
             expect(note, lang).not.toMatch(/get_toc/);
         }

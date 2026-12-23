@@ -12,6 +12,10 @@
  * declared shape, so a tool added later cannot quietly ship without one.
  */
 
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { z } from "zod";
 import { describe, it, expect, beforeAll } from "vitest";
 
@@ -28,55 +32,91 @@ let client: Client;
 const CALLS: Array<{ name: string; args: Record<string, unknown> }> = [
     { name: "shamela_health", args: {} },
     { name: "shamela_guide", args: {} },
+    { name: "shamela_skill", args: {} },
+    { name: "shamela_get_author", args: { author_id: 57, include_books: true } },
+    { name: "shamela_verify_quote", args: { quote: "الكلام", book_id: FIXTURE_BOOK_ID, page_id: 63 } },
+    { name: "shamela_scan_consensus", args: { question: "الاستصناع", formulas: ["بالإجماع"], witnesses: 1 } },
+    {
+        name: "shamela_research_scope",
+        args: { term: "الاستصناع", scope: { book_ids: [FIXTURE_BOOK_ID] } },
+    },
     { name: "shamela_get_book", args: { book_id: FIXTURE_BOOK_ID } },
-    { name: "shamela_get_page", args: { book_id: FIXTURE_BOOK_ID, page_id: 63 } },
-    { name: "shamela_get_pages_range", args: { book_id: FIXTURE_BOOK_ID, start_page_id: 10, count: 2 } },
+    { name: "shamela_get_book", args: { book_id: FIXTURE_BOOK_ID, include_parts: true } },
+    // shamela_read: single page, page services, printed page, range, section,
+    // and batch across non-consecutive pages.
+    { name: "shamela_read", args: { book_id: FIXTURE_BOOK_ID, page_id: 63 } },
+    {
+        name: "shamela_read",
+        args: { book_id: FIXTURE_BOOK_ID, page_id: 63, include_services: true },
+    },
+    { name: "shamela_read", args: { book_id: FIXTURE_BOOK_ID, printed_page: 68 } },
+    { name: "shamela_read", args: { book_id: FIXTURE_BOOK_ID, start_page_id: 10, count: 2 } },
+    { name: "shamela_read", args: { book_id: FIXTURE_BOOK_ID, title_id: 1 } },
+    {
+        name: "shamela_read",
+        args: {
+            pages: [
+                { book_id: FIXTURE_BOOK_ID, page_id: 17 },
+                { book_id: FIXTURE_BOOK_ID, page_id: 20 },
+            ],
+            response_format: "json",
+        },
+    },
     { name: "shamela_get_toc", args: { book_id: FIXTURE_BOOK_ID } },
-    { name: "shamela_get_book_parts", args: { book_id: FIXTURE_BOOK_ID } },
-    { name: "shamela_get_page_services", args: { book_id: FIXTURE_BOOK_ID, page_id: 63 } },
     { name: "shamela_get_citation", args: { book_id: FIXTURE_BOOK_ID, page_id: 63 } },
     {
-        name: "shamela_search_pages",
-        args: { query: "الكلام", scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
+        name: "shamela_search",
+        args: { mode: "pages", query: "الكلام", scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
     },
     {
-        name: "shamela_search_phrase",
-        args: { query: "الكلام لغة", scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
+        name: "shamela_search",
+        args: { mode: "phrase", query: "الكلام لغة", scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
     },
     {
-        name: "shamela_search_boolean",
-        args: { all_of: ["الكلام"], any_of: ["خبر"], scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
+        name: "shamela_search",
+        args: { mode: "boolean", all_of: ["الكلام"], any_of: ["خبر"], scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
     },
     // search_exact and search_hadith were never called here, so a break in
     // their declared shape would have surfaced in a user's session rather than
     // in development — which is the one thing this file exists to prevent.
     {
-        name: "shamela_search_exact",
+        name: "shamela_search",
         args: {
+            mode: "exact",
             query: "الكلام",
-            preserve: { preserve_hamza: true },
+            options: { preserve_hamza: true },
             scope: { book_ids: [FIXTURE_BOOK_ID] },
             limit: 3,
         },
     },
-    { name: "shamela_search_hadith", args: { query: "الكلام", max_pages_scanned: 2, limit: 2 } },
+    { name: "shamela_hadith", args: { query: "الكلام", max_pages_scanned: 2, limit: 2 } },
     // A search that finds nothing carries `suggestions`, which no other call
     // here exercises.
     {
-        name: "shamela_search_pages",
-        args: { query: "زقنطوريةٌ", scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
+        name: "shamela_search",
+        args: { mode: "pages", query: "زقنطوريةٌ", scope: { book_ids: [FIXTURE_BOOK_ID] }, limit: 3 },
     },
-    { name: "shamela_search_books", args: { query: "زقنطوريةٌ", limit: 3 } },
+    { name: "shamela_find", args: { target: "books", query: "زقنطوريةٌ", limit: 3 } },
     { name: "shamela_root_stats", args: { root: "كلم", scope: { book_ids: [FIXTURE_BOOK_ID] } } },
     { name: "shamela_search_titles", args: { query: "تعريف", limit: 3 } },
-    { name: "shamela_search_books", args: { query: "علم", limit: 3 } },
-    { name: "shamela_search_authors", args: { query: "ابن", limit: 3 } },
-    { name: "shamela_search_quran", args: { query: "الصبر", limit: 3 } },
-    { name: "shamela_get_aya", args: { aya_id: 1 } },
+    { name: "shamela_find", args: { target: "books", query: "علم", limit: 3 } },
+    { name: "shamela_find", args: { target: "authors", query: "ابن", limit: 3 } },
+    { name: "shamela_find", args: { query: "ابن قدامة", type: "author" } },
+    { name: "shamela_quran", args: { query: "الصبر", limit: 3 } },
+    { name: "shamela_quran", args: { aya_id: 1 } },
+    { name: "shamela_quran", args: { surah: 1, aya: 1 } },
+    { name: "shamela_quran", args: { aya_from: 1, aya_to: 3, response_format: "json" } },
+    { name: "shamela_tafsir", args: { surah: 2, aya: 255, max_sources: 2 } },
+    {
+        name: "shamela_tafsir",
+        args: { surah: 2, aya: 255, book_ids: [FIXTURE_BOOK_ID], response_format: "json" },
+    },
+    { name: "shamela_tafsir", args: { mode: "coverage", surah: 2, aya: 255 } },
+    { name: "shamela_tafsir", args: { mode: "curated", aya_id: 1, downloaded_only: false } },
+    { name: "shamela_hadith", args: { hadith_key: 1, downloaded_only: false } },
     { name: "shamela_list_categories", args: {} },
-    { name: "shamela_list_downloaded_books", args: { limit: 3 } },
-    { name: "shamela_resolve", args: { query: "ابن قدامة", type: "author" } },
-    { name: "shamela_books_by_period", args: { composed_from: 600, composed_to: 700, limit: 3 } },
+    { name: "shamela_list_books", args: { limit: 3 } },
+    { name: "shamela_list_books", args: { composed_from: 600, composed_to: 700, limit: 3 } },
     { name: "shamela_suggest_download", args: { query: "المغني", limit: 3 } },
     // suggest_download has three entry paths and only the `query` one was ever
     // called here, so the other two shipped broken: with no query the tool emits
@@ -90,7 +130,15 @@ const CALLS: Array<{ name: string; args: Record<string, unknown> }> = [
 
 beforeAll(async () => {
     const backend = await getBackend();
-    const server = createServer(async () => backend);
+    const skillRoot = path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        "../../skills/shamela-researcher",
+    );
+    const server = createServer(async () => backend, undefined, {
+        skill: readFileSync(path.join(skillRoot, "SKILL.md"), "utf8"),
+        decision: readFileSync(path.join(skillRoot, "references", "search-decision.md"), "utf8"),
+        tools: readFileSync(path.join(skillRoot, "references", "tools-guide.md"), "utf8"),
+    });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: "output-schema-test", version: "1.0.0" });
     await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);

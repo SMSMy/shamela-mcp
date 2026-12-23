@@ -8,7 +8,7 @@
  *   2. On `main` branch.
  *   3. Local main is up to date with `origin/main`.
  *   4. All six version references agree with manifest.json (the single source
- *      of truth), and all twelve landing-page languages carry every block.
+ *      of truth), and the bilingual (ar/en) landing page carries every block.
  *   5. Tag `v<VERSION>` does NOT already exist locally or on origin.
  *   6. There are commits since the last `v*` tag (refuses to release if HEAD
  *      already === last released tag).
@@ -168,7 +168,7 @@ step("4/9  Every version reference and every landing language agree");
     // release command did not.
     run("node", [path.join(repoRoot, "scripts", "check-versions.mjs")]);
     run("node", [path.join(repoRoot, "scripts", "check-landing-langs.mjs")]);
-    ok(`all references at ${VERSION}, all twelve languages complete`);
+    ok(`all references at ${VERSION}, bilingual (ar/en) complete`);
 }
 
 step(`5/9  Tag ${TAG} does not already exist`);
@@ -334,6 +334,10 @@ if (!fs.existsSync(mcpbPath)) {
 }
 const sizeMb = (fs.statSync(mcpbPath).size / 1024 / 1024).toFixed(2);
 ok(`${path.basename(mcpbPath)} (${sizeMb} MB)`);
+
+step("Verifying .mcpb contents");
+run("node", [path.join(repoRoot, "scripts", "verify-mcpb.mjs"), mcpbPath]);
+ok("bundle verified");
 
 // The checksum is computed from the bundle that will actually be attached —
 // after the pack, never before, because a rebuild changes the jar's bytes.

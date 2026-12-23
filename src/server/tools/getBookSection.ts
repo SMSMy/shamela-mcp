@@ -9,14 +9,15 @@ import type { PageStore } from "../pages.js";
 import { ResponseFormatInput } from "../schemas.js";
 import { header, renderResponse, type RenderedResponse } from "../format.js";
 import { num, pick } from "../i18n/labels.js";
+import { getPageLabels } from "../i18n/tools/getPage.js";
 import { getBookSectionLabels } from "../i18n/tools/getBookSection.js";
 import { requireDownloadedBook } from "../gate.js";
 
 export const getBookSectionInputShape = {
-    book_id: z.number().int().positive().describe("The book id."),
-    title_id: z.number().int().positive().describe("The title id of the chapter / section to fetch (use shamela_get_toc to find IDs)."),
-    max_pages: z.number().int().min(1).max(100).default(30).describe("Cap on pages to read (1–100, default 30). Sections longer than this are truncated with a flag."),
-    keep_html: z.boolean().default(false).describe("Preserve inline HTML markers."),
+    book_id: z.number().int().positive().describe("Book ID."),
+    title_id: z.number().int().positive().describe("Chapter title ID (from shamela_get_toc)."),
+    max_pages: z.number().int().min(1).max(100).default(30).describe("Max pages to read (1-100, default 30)."),
+    keep_html: z.boolean().default(false).describe("Keep inline HTML markers."),
     ...ResponseFormatInput };
 export const getBookSectionInput = z.object(getBookSectionInputShape).strict();
 
@@ -118,6 +119,7 @@ export async function runGetBookSection(
         _display: display,
         pages: pagesOut };
     return renderResponse(out, args.response_format, (data) => {
+        const P = pick(getPageLabels);
         const lines = [
             header(1, `${data.book_name} — ${data.title_text || L.untitled}`),
             data.author_name ? `*${data.author_name}*` : "",
@@ -137,7 +139,8 @@ export async function runGetBookSection(
                 header(3, L.page(p.printed_page !== null ? num(p.printed_page) : null, String(p.page_id))),
             );
             if (p.body) lines.push(p.body);
-            if (p.foot) lines.push("", `_${p.foot}_`);
+            if (p.foot) lines.push("", header(3, P.hashiya), p.foot);
+            if (p.comment) lines.push("", header(3, P.comment), p.comment);
         }
         if (data._display) lines.push("", `> *${data._display}*`);
         return lines.join("\n");

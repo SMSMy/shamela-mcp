@@ -1,7 +1,7 @@
 /**
  * shamela-mcp as a library — the whole public surface, in one place.
  *
- * Two hosts serve the same 35 tools: the desktop extension in `entry.ts`, and
+ * Two hosts serve the same 21 tools: the desktop extension in `entry.ts`, and
  * the remote server that pins this repository as a dependency. Both do the
  * same three things — build an MCP server, say where Shamela lives and how to
  * read it, register the tools — and everything they need to do that is
@@ -24,7 +24,16 @@
 
 // --- Registering the tools --------------------------------------------------
 
-export { createMcpServer, createServer, registerAllTools } from "./register.js";
+export {
+    createMcpServer,
+    createServer,
+    registerAllTools,
+    FULL_TOOL_NAMES,
+    LEGACY_SEARCH_ALIASES,
+    LEGACY_TOOL_ALIASES,
+    type LegacyToolAlias,
+} from "./register.js";
+export { parseCliOptions, type ParsedCliOptions, type ServerMode, type ServerOptions } from "./cli.js";
 
 // --- The environment a host injects -----------------------------------------
 
@@ -89,6 +98,13 @@ export type { ResolveOutput } from "./tools/resolve.js";
 export type { SearchAuthorsOutput } from "./tools/searchAuthors.js";
 export type { SearchBooksOutput } from "./tools/searchBooks.js";
 export type { SearchHadithOutput } from "./tools/searchHadith.js";
+export type { SearchOutput, SearchMode } from "./tools/search.js";
+export type { ReadOutput, ReadSingleOutput, ReadBatchOutput, ReadPrintedMatchesOutput } from "./tools/read.js";
+export type { TafsirOutput, TafsirMode } from "./tools/tafsir.js";
+export type { FindOutput, FindTarget } from "./tools/find.js";
+export type { ListBooksOutput } from "./tools/listBooks.js";
+export type { QuranOutput, QuranRangeOutput } from "./tools/quran.js";
+export type { HadithOutput } from "./tools/hadith.js";
 export type { SearchPagesOutput } from "./tools/searchPages.js";
 export type { SearchPhraseOutput } from "./tools/searchPhrase.js";
 export type { SearchQuranOutput } from "./tools/searchQuran.js";
@@ -103,3 +119,12 @@ export type { GuideOutput } from "./tools/guide.js";
 export type { VerifyQuoteOutput } from "./tools/verifyQuote.js";
 export type { ScanConsensusOutput } from "./tools/scanConsensus.js";
 export type { ResearchScopeOutput } from "./tools/researchScope.js";
+
+// --- Query logger (PROTOCOL.md session-log) ---------------------------------
+export {
+    logSearchCall,
+    isQueryLoggingEnabled,
+    resolveQueryLogPath,
+    detectHostModel,
+    type QueryLogEntry,
+} from "./queryLogger.js";

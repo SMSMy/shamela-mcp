@@ -9,14 +9,8 @@ import { num, pick } from "../i18n/labels.js";
 import { getBooksForHadithLabels } from "../i18n/tools/getBooksForHadith.js";
 
 export const getBooksForHadithInputShape = {
-    hadith_key: z
-        .number()
-        .int()
-        .positive()
-        .describe(
-            "Numeric hadith key (the normalized identifier Shamela uses across collections — e.g. 1234). Different collections of the same hadith share this key.",
-        ),
-    downloaded_only: z.boolean().default(true).describe("If true (default), only return books actually downloaded on this machine."),
+    hadith_key: z.number().int().positive().describe("Numeric hadith key."),
+    downloaded_only: z.boolean().default(true).describe("Downloaded books only (default true)."),
     ...ResponseFormatInput,
 };
 export const getBooksForHadithInput = z.object(getBooksForHadithInputShape).strict();

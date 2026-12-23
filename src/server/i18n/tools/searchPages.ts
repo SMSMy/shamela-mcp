@@ -47,12 +47,12 @@ export const searchPagesLabels: Slice<{
         more: (offset) => `*للمزيد، استخدم \`offset=${offset}\`.*`,
         searchedLine: (books, downloaded, scoped) =>
             scoped
-                ? `بُحث في **${books}** كتابًا من ${downloaded} منزَّلًا على هذا الجهاز؛ والفهرس لا يشمل غير المنزَّل.`
-                : `بُحث في **${books}** كتابًا — وهي كل المنزَّل على هذا الجهاز؛ والفهرس لا يشمل غيرها.`,
+                ? `بُحث في **${books}** كتابًا منزَّلًا من أصل ${downloaded} على هذا الجهاز؛ والنتائج من فهرس الصفحات المحلي، وقد يضمّ الفهرس كتبًا ملفاتها غير منزَّلة أو غير موجودة (ويُنبَّه على كل نتيجة غير قابلة للقراءة).`
+                : `بُحث في **${books}** كتابًا — وهي المنزَّلة على هذا الجهاز؛ والنتائج من فهرس الصفحات المحلي، وقد يضمّ الفهرس كتبًا ملفاتها غير منزَّلة أو غير موجودة (ويُنبَّه على كل نتيجة غير قابلة للقراءة).`,
         provenancePrimary: "من كتب صاحب القول",
         provenanceReport: "نقلٌ عنه في كتاب غيره",
         hamzaFold: (words) =>
-            `تنبيه: فهرس الشاملة يُذيب الهمزة في «يء»، فيصير ${words.map((w) => `«${w}»`).join(" و")} في الفهرس لفظًا واحدًا مع نظيره بلا همزة (فـ«بريء» تُطابِق «بريّ»). فالعدد أعلاه يشمل اللفظين، ولا يخصّه هذا البحث. وللفصل بينهما استعمل \`shamela_search_exact\` بـ \`preserve_hamza\`، فهو يعيد قراءة نصّ الصفحة نفسه.`,
+            `تنبيه: فهرس الشاملة يُذيب الهمزة في «يء»، فيصير ${words.map((w) => `«${w}»`).join(" و")} في الفهرس لفظًا واحدًا مع نظيره بلا همزة (فـ«بريء» تُطابِق «بريّ»). فالعدد أعلاه يشمل اللفظين، ولا يخصّه هذا البحث. وللفصل بينهما استعمل \`shamela_search\` بـ \`mode='exact'\` و\`preserve_hamza\`، فهو يعيد قراءة نصّ الصفحة نفسه.`,
     },
     en: {
         unreadableHit: "⚠️ the book's file is not on disk — reading it will fail",
@@ -66,8 +66,8 @@ export const searchPagesLabels: Slice<{
         more: (offset) => `*For more, use \`offset=${offset}\`.*`,
         searchedLine: (books, downloaded, scoped) =>
             scoped
-                ? `Searched **${books}** of the ${downloaded} books downloaded on this machine; the index covers nothing else.`
-                : `Searched **${books}** books — everything downloaded on this machine; the index covers nothing else.`,
+                ? `Searched **${books}** of the ${downloaded} books downloaded on this machine; results come from the local page index, which may also include books whose files are not downloaded or are missing (each unreadable hit is flagged).`
+                : `Searched **${books}** books — the ones downloaded on this machine; results come from the local page index, which may also include books whose files are not downloaded or are missing (each unreadable hit is flagged).`,
         provenancePrimary: "the scholar's own work",
         provenanceReport: "reported in another author's book",
         // The caveat is ABOUT two Arabic spellings collapsing into one index
@@ -76,6 +76,6 @@ export const searchPagesLabels: Slice<{
         // warned about.
         // i18n:arabic-intentional
         hamzaFold: (words) =>
-            `Note: Shamela's index dissolves the hamza in «يء», so ${words.map((w) => `«${w}»`).join(" and ")} share one index term with the hamza-less word («بريء» matches «بريّ»). The count above covers both, not this search alone. To separate them use \`shamela_search_exact\` with \`preserve_hamza\`, which re-reads the page text itself.`,
+            `Note: Shamela's index dissolves the hamza in «يء», so ${words.map((w) => `«${w}»`).join(" and ")} share one index term with the hamza-less word («بريء» matches «بريّ»). The count above covers both, not this search alone. To separate them use \`shamela_search\` with \`mode='exact'\` and \`preserve_hamza\`, which re-reads the page text itself.`,
     },
 };

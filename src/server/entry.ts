@@ -18,6 +18,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { VERSION } from "./constants.js";
+import { parseCliOptions } from "./cli.js";
 import { formatErrorMessage } from "./errors.js";
 import { JavaHelper } from "./helper.js";
 import { logInfo } from "./backend.js";
@@ -40,23 +41,32 @@ const SQL_WASM_BINARY: Uint8Array = sqlWasm as unknown as Uint8Array;
 
 /** Stdio entry point — used when this file is invoked directly. */
 async function main(): Promise<void> {
-    const server = createMcpServer();
-    const backend = registerAllTools(server, {
-        resolvePaths: resolveAll,
-        db: createSqlJsDb(SQL_WASM_BINARY),
-        createHelper: (paths) => new JavaHelper({ paths }),
-        log: logInfo,
-        skillDocs: {
-            skill: skillMain as string,
-            decision: skillDecision as string,
-            tools: skillTools as string,
-        },
+    const cliOptions = parseCliOptions();
+    const server = createMcpServer({
+        mode: cliOptions.mode,
+        instructions: cliOptions.instructions,
     });
+    const backend = registerAllTools(
+        server,
+        {
+            resolvePaths: resolveAll,
+            db: createSqlJsDb(SQL_WASM_BINARY),
+            createHelper: (paths) => new JavaHelper({ paths }),
+            log: logInfo,
+            skillDocs: {
+                skill: skillMain as string,
+                decision: skillDecision as string,
+                tools: skillTools as string,
+            },
+        },
+        { mode: cliOptions.mode },
+    );
 
     const transport = new StdioServerTransport();
     await server.connect(transport);
+    const counts = countRegistered(server);
     logInfo(
-        `shamela-mcp v${VERSION} ready (${countRegistered(server).tools} tools + ${countRegistered(server).resources} resources registered)`,
+        `shamela-mcp v${VERSION} ready (${counts.tools} tools + ${counts.resources} resources registered, mode=${cliOptions.mode}${cliOptions.instructions ? "" : ", instructions=off"})`,
     );
 
     // Cold-start fix (#14): warm the JVM + indexes right after the MCP

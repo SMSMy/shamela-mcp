@@ -48,18 +48,11 @@ import { listTafsirsForAyaLabels } from "../i18n/tools/listTafsirsForAya.js";
 const TAFSIR_CATEGORY_IDS = [3, 4, 5] as const;
 
 export const listTafsirsForAyaInputShape = {
-    aya_id: z.number().int().min(1).max(6236).optional().describe("Aya id 1..6236."),
-    surah: z.number().int().min(1).max(114).optional().describe("Surah number, paired with `aya`."),
+    aya_id: z.number().int().min(1).max(6236).optional().describe("Aya ID (1-6236)."),
+    surah: z.number().int().min(1).max(114).optional().describe("Surah number (1-114)."),
     aya: z.number().int().min(1).optional().describe("Aya within surah."),
-    // This tool reports one row per book on every downloaded tafsir shelf, and
-    // that is the point — an empty row is evidence. But it shipped with no way
-    // to page, so on a full library it returned 738 rows unconditionally and
-    // overran the response budget every time. The larger the reader's library,
-    // the more certainly the tool failed. `totals` still counts every book, so
-    // paging costs nothing that matters: the coverage claim is carried by the
-    // counts, and `books` is the readable slice of it.
-    limit: z.number().int().min(1).max(200).default(50).describe("Rows to return (1–200, default 50). `totals` always counts the whole shelf, not just this page."),
-    offset: z.number().int().min(0).default(0).describe("Rows to skip, for paging through the full list."),
+    limit: z.number().int().min(1).max(200).default(50).describe("Rows to return (1-200, default 50)."),
+    offset: z.number().int().min(0).default(0).describe("Rows to skip."),
     ...ResponseFormatInput,
 };
 export const listTafsirsForAyaInput = z.object(listTafsirsForAyaInputShape).strict();

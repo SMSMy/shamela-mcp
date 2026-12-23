@@ -34,20 +34,13 @@ export const suggestDownloadInputShape = {
         .trim()
         .min(2)
         .optional()
-        .describe(
-            "Title or author to look for in Shamela's full catalogue, downloaded or not. Use when a book was mentioned by name — in a citation, a footnote, or by the user.",
-        ),
+        .describe("Book title or author query."),
     book_ids: z
         .array(z.number().int().positive())
         .max(20)
         .optional()
-        .describe("Specific catalogue ids to report on. Use when the id is already known."),
-    category_id: z
-        .number()
-        .int()
-        .positive()
-        .optional()
-        .describe("Narrow a title/author search to one category. See shamela_list_categories."),
+        .describe("Catalogue book IDs."),
+    category_id: z.number().int().positive().optional().describe("Category ID."),
     limit: z.number().int().min(1).max(50).default(10),
     ...ResponseFormatInput,
 };

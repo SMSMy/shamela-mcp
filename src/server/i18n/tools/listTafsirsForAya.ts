@@ -24,7 +24,7 @@ export const listTafsirsForAyaLabels: Slice<{
         summary: (located, unlocated, pending) =>
             `موضع الآية معلوم في **${num(located)}** كتابًا، وغير معلوم في **${num(unlocated)}**${pending}.`,
         pendingClause: (count) => `، ولم يُفهرس بعد **${num(count)}**`,
-        note: "المواضع تأتي من مصدرين: فهرس الشاملة الجاهز (منتقًى لا يشمل كل الكتب)، وفهرسٌ نبنيه من عناوين الكتاب نفسه. و«غير معلوم» ليس نفيًا: الكتاب قد يفسّر الآية ولم نجد له علامةً تحدّد موضعها، فتصفَّحه بـ shamela_get_toc أو shamela_get_book_section. ولا يُبنى موضعٌ على مطابقة نصّ الآية، لأن الألفاظ المتكررة بين السور تُنتج نسبةً واثقةً إلى صفحةٍ خاطئة.",
+        note: "المواضع تأتي من مصدرين: فهرس الشاملة الجاهز (منتقًى لا يشمل كل الكتب)، وفهرسٌ نبنيه من عناوين الكتاب نفسه. و«غير معلوم» ليس نفيًا: الكتاب قد يفسّر الآية ولم نجد له علامةً تحدّد موضعها، فتصفَّحه بـ shamela_get_toc أو shamela_read. ولا يُبنى موضعٌ على مطابقة نصّ الآية، لأن الألفاظ المتكررة بين السور تُنتج نسبةً واثقةً إلى صفحةٍ خاطئة.",
         statusLabel: {
             indexed_covers: "موضع الآية معلوم (من فهرس الشاملة)",
             title_index: "موضع الآية معلوم (من فهرس عناوين الكتاب)",
@@ -46,7 +46,7 @@ export const listTafsirsForAyaLabels: Slice<{
         summary: (located, unlocated, pending) =>
             `The aya is located in **${num(located)}** ${located === 1 ? "book" : "books"}, and not located in **${num(unlocated)}**${pending}.`,
         pendingClause: (count) => `, with **${num(count)}** not indexed yet`,
-        note: "Loci come from two sources: Shamela's ready-made index (curated — it does not cover every book), and an index we build from the book's own chapter titles. \"Not located\" is not a denial: the book may well comment on the aya even though we found no marker fixing its place, so browse it with shamela_get_toc or shamela_get_book_section. No locus is ever built by matching the text of the aya, because wording repeated across surahs yields a confident attribution to the wrong page.",
+        note: "Loci come from two sources: Shamela's ready-made index (curated — it does not cover every book), and an index we build from the book's own chapter titles. \"Not located\" is not a denial: the book may well comment on the aya even though we found no marker fixing its place, so browse it with shamela_get_toc or shamela_read. No locus is ever built by matching the text of the aya, because wording repeated across surahs yields a confident attribution to the wrong page.",
         statusLabel: {
             indexed_covers: "Aya located (from Shamela's index)",
             title_index: "Aya located (from the book's own chapter titles)",

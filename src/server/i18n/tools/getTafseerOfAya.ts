@@ -21,7 +21,7 @@ export const getTafseerOfAyaLabels: Slice<{
         heading: (surahName, surah, aya) => `تفاسير الآية ${surahName} ${surah}:${aya}`,
         summary: (total, returned) =>
             `**${total}** كتابًا يعلِّق على هذه الآية في فهرس الشاملة، منها ${returned} في النطاق الحالي.`,
-        coverageNote: "هذه القائمة من فهرس الخدمة المنتقى (service/tafseer.db) وحده، وهو لا يشمل إلا عددًا قليلًا من التفاسير. ولاستيفاء تفاسيرك المنزَّلة استعمل shamela_list_tafsirs_for_aya، فهي تحدّد موضع الآية أيضًا من عناوين الكتب نفسها فتبلغ أضعاف ما يبلغه هذا الفهرس، ثم shamela_get_tafseer_texts لجلب النصوص.",
+        coverageNote: "هذه القائمة من فهرس الخدمة المنتقى (service/tafseer.db) وحده، وهو لا يشمل إلا عددًا قليلًا من التفاسير. ولاستيفاء تفاسيرك المنزَّلة استعمل shamela_tafsir(mode=\"coverage\")، فهي تحدّد موضع الآية أيضًا من عناوين الكتب نفسها فتبلغ أضعاف ما يبلغه هذا الفهرس، ثم shamela_tafsir(mode=\"texts\") لجلب النصوص.",
         bookLine: (bookName, author, pageId, downloaded) =>
             `- **${bookName}**${author ? ` — ${author}` : ""} (page_id=${pageId}${downloaded ? ", منزَّل" : ""})`,
     },
@@ -30,7 +30,7 @@ export const getTafseerOfAyaLabels: Slice<{
         summary: (total, returned) =>
             `**${total}** ${plural(total, "book comments", "books comment")} on this aya in Shamela's index; ${returned} of them in the current scope.`,
         coverageNote:
-            "This list comes from the curated service index (service/tafseer.db) alone, which covers only a few tafsirs. For your downloaded tafsirs in full use shamela_list_tafsirs_for_aya, which also places the verse from the books' own chapter headings and so reaches many times as many books, then shamela_get_tafseer_texts to read them.",
+            "This list comes from the curated service index (service/tafseer.db) alone, which covers only a few tafsirs. For your downloaded tafsirs in full use shamela_tafsir(mode=\"coverage\"), which also places the verse from the books' own chapter headings and so reaches many times as many books, then shamela_tafsir(mode=\"texts\") to read them.",
         bookLine: (bookName, author, pageId, downloaded) =>
             `- **${bookName}**${author ? ` — ${author}` : ""} (page_id=${pageId}${downloaded ? ", downloaded" : ""})`,
     },

@@ -69,6 +69,62 @@ try {
         "manifest declares no prompts (they are not shipped in this extension)",
     );
 
+    // 1b. The bundle contains exactly the files it is supposed to contain.
+    //     Packing respects .mcpbignore, but a new top-level dev file or folder
+    //     forgotten there would otherwise ride along in every release.
+    const allowedFiles = new Set([
+        "manifest.json",
+        "dist/index.js",
+        "helper/shamela-helper.jar",
+        "README.md",
+        "LICENSE",
+        "icon.png",
+    ]);
+    if (typeof bundled.icon === "string" && bundled.icon.trim()) {
+        const iconRel = bundled.icon.replace(/\\/g, "/").replace(/^\.\//, "");
+        const normalizedIcon = path.posix.normalize(iconRel);
+        const iconAbs = path.resolve(tmp, normalizedIcon);
+        const inside = iconAbs.startsWith(path.resolve(tmp) + path.sep);
+        check(
+            inside && normalizedIcon !== "." && !normalizedIcon.startsWith("../"),
+            "manifest.icon points inside the bundle",
+            bundled.icon,
+        );
+        check(
+            inside && fs.existsSync(iconAbs) && fs.statSync(iconAbs).isFile(),
+            "bundled manifest.icon file exists",
+            bundled.icon,
+        );
+        if (inside) allowedFiles.add(normalizedIcon);
+    }
+
+    const actualFiles = [];
+    const actualDirs = [];
+    const walkBundle = (dir, prefix = "") => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+            if (entry.isDirectory()) {
+                actualDirs.push(rel);
+                walkBundle(path.join(dir, entry.name), rel);
+            } else {
+                actualFiles.push(rel);
+            }
+        }
+    };
+    walkBundle(tmp);
+    const allowedDirs = new Set();
+    for (const file of allowedFiles) {
+        const parts = file.split("/");
+        for (let i = 1; i < parts.length; i++) allowedDirs.add(parts.slice(0, i).join("/"));
+    }
+    const foreignFiles = actualFiles.filter((f) => !allowedFiles.has(f)).sort();
+    const foreignDirs = actualDirs.filter((d) => !allowedDirs.has(d)).sort();
+    check(
+        foreignFiles.length === 0 && foreignDirs.length === 0,
+        "bundle contains only allowlisted files and folders",
+        [...foreignDirs.map((d) => `${d}/`), ...foreignFiles].join(", ") || "none foreign",
+    );
+
     // 2. Server build is present and carries the declared tools. The bundle is
     //    minified with escaped identifiers, so search for the ASCII tool names.
     const serverFile = path.join(tmp, "dist", "index.js");

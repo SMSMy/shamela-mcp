@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 
 import type { Catalog } from "../../src/server/catalog.js";
+import { findInput, runFind } from "../../src/server/tools/find.js";
 import { runSearchBooks } from "../../src/server/tools/searchBooks.js";
 import type { Helper } from "../../src/server/helper.js";
 import { runGetBook, getBookInput } from "../../src/server/tools/getBook.js";
@@ -148,6 +149,55 @@ describe("Bug #2 — search_books must honor scope in total_hits/has_more/next_o
             expect(r.structuredContent.has_more).toBe(false);
             expect(r.structuredContent.next_offset).toBeUndefined();
         }
+    });
+
+    it("shamela_find(target='books', scope=...) paginates the scoped set exactly", async () => {
+        type FindBooksShape = {
+            total_hits: number;
+            returned: number;
+            offset: number;
+            has_more: boolean;
+            next_offset?: number;
+            results: Array<{ book_id: number }>;
+        };
+        const base = {
+            target: "books" as const,
+            query: "محمد",
+            scope: { author_ids: [IBN_UTHAYMEEN_ID] },
+            limit: 2,
+            offset: 0,
+            response_format: "json" as const,
+        };
+        const first = (await runFind(helper, catalog, findInput.parse(base))).structuredContent as FindBooksShape;
+        expect(first.total_hits).toBeGreaterThan(2);
+        expect(first.returned).toBe(2);
+        expect(first.offset).toBe(0);
+        expect(first.has_more).toBe(true);
+        expect(first.next_offset).toBe(2);
+
+        const authorBooks = catalog.booksByAuthors([IBN_UTHAYMEEN_ID]);
+        for (const r of first.results) expect(authorBooks.has(r.book_id)).toBe(true);
+
+        const second = (
+            await runFind(helper, catalog, findInput.parse({ ...base, offset: 2 }))
+        ).structuredContent as FindBooksShape;
+        expect(second.total_hits).toBe(first.total_hits);
+        expect(second.offset).toBe(2);
+        expect(second.returned).toBe(2);
+        expect(second.has_more).toBe(first.total_hits > 4);
+        expect(second.next_offset).toBe(first.total_hits > 4 ? 4 : undefined);
+        const firstIds = new Set(first.results.map((r) => r.book_id));
+        for (const r of second.results) {
+            expect(firstIds.has(r.book_id)).toBe(false);
+            expect(authorBooks.has(r.book_id)).toBe(true);
+        }
+
+        const last = (
+            await runFind(helper, catalog, findInput.parse({ ...base, offset: first.total_hits - 1 }))
+        ).structuredContent as FindBooksShape;
+        expect(last.returned).toBe(1);
+        expect(last.has_more).toBe(false);
+        expect(last.next_offset).toBeUndefined();
     });
 });
 
@@ -359,7 +409,7 @@ describe("a search that finds nothing says why it might have", () => {
         expect(sc.total_hits).toBe(0);
         expect(sc.suggestions?.length).toBeGreaterThan(0);
         expect(sc.suggestions!.join(" ")).not.toContain("shamela_suggest_download");
-        expect(sc.suggestions!.join(" ")).toContain("shamela_resolve");
+        expect(sc.suggestions!.join(" ")).toContain("shamela_find");
     }, 60_000);
 });
 

@@ -31,9 +31,9 @@ const SearchBooksScopeShape = {
 };
 
 export const searchBooksInputShape = {
-    query: z.string().min(1).describe("Arabic search phrase matched against the book name + author + bibliography concatenation. A phrase in Latin letters ('Sahih Muslim', 'al-Mughni') is matched against the Arabic names by spelling instead, and the answer says so."),
-    scope: z.object(SearchBooksScopeShape).strict().optional().describe("Optional: restrict to specific authors, categories, periods, or downloaded-only."),
-    options: z.object(OptionsInputShape).strict().optional().describe("morphology / wildcards / preserve_*."),
+    query: z.string().min(1).describe("Book title, author, or bibliography text (Arabic or Latin)."),
+    scope: z.object(SearchBooksScopeShape).strict().optional().describe("Scope filter."),
+    options: z.object(OptionsInputShape).strict().optional().describe("Search options."),
     ...PaginationInput,
     ...ResponseFormatInput,
 };
@@ -96,34 +96,16 @@ export async function runSearchBooks(
         scopeBookKeys = resolved.book_ids.map(String);
         scopeIds = new Set(resolved.book_ids);
     }
-    // Bug #2 workaround: SearchBooks.java applies scope only as a post-fetch
-    // filter on `results`, so the helper's `total_hits` / `has_more` /
-    // `next_offset` are pre-scope and wrong. When scope is provided we
-    // overfetch (helper caps at 5000), trust the scope-filtered `results`
-    // array, and re-derive pagination here. Proper fix is in SearchBooks.java —
-    // pass scopeBookKeys to QueryBuilder.build using the `id` field — but that
-    // needs a JDK to rebuild the helper jar.
-    const isScoped = scopeBookKeys !== null;
-    const HELPER_FETCH_CAP = 5000;
+    // Scope is applied inside the Lucene query on the book index's indexed
+    // `id` field, so the helper's total_hits, has_more and next_offset
+    // describe the scoped result set directly.
     const raw = await helper.request<RawEnvelope>("search_books", {
         query: args.query,
         scope_book_keys: scopeBookKeys,
-        max_results: isScoped ? HELPER_FETCH_CAP : args.limit,
-        offset: isScoped ? 0 : args.offset,
+        max_results: args.limit,
+        offset: args.offset,
         options: args.options ?? {},
     });
-    if (isScoped) {
-        const all = raw.results;
-        const start = args.offset;
-        const end = start + args.limit;
-        const slice = all.slice(start, end);
-        raw.results = slice;
-        raw.total_hits = all.length;
-        raw.returned = slice.length;
-        raw.offset = start;
-        raw.has_more = end < all.length;
-        raw.next_offset = raw.has_more ? end : undefined;
-    }
     // Only once the Arabic index has answered with nothing, and only for a
     // query with no Arabic in it. A spelling guess must never stand in front
     // of a real hit — it takes the empty answer, not the good one.
