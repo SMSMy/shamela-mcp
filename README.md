@@ -6,7 +6,7 @@
 
 **إضافة MCP** توصل المساعد إلى آلاف كتب المكتبة الشاملة المثبَّتة محلياً — قراءةً فقط وبدون خادم وسيط. العدد الدقيق للكتب والمؤلفين يخص جهازك وينمو شهرياً؛ أداة `shamela_health` تعطيك أرقام اللحظة.
 
-- الإصدار **٢٫٠٫٠** — **٢١ أداة** بحث وقراءة وتوثيق
+- الإصدار **٢٫٠٫١** — **٢١ أداة** بحث وقراءة وتوثيق
 - **التوافق:** OpenCode + OpenClaw (WSL2 أو Windows) + DSH + Claude Desktop + أي عميل MCP
 
 ## 🧭 هوية المشروع
@@ -95,6 +95,9 @@ openclaw mcp reload
 |---|---|---|
 | `--mode=compact` | `SHAMELA_MODE=compact` | وضع Lazy مختصر يعرض أداتين فقط (`shamela_describe` و`shamela_call`) للعملاء الذين لا يدعمون التحميل عند الطلب، مع دعم الأسماء القديمة كـ aliases عبر `shamela_call`. |
 | `--no-instructions` | `SHAMELA_NO_INSTRUCTIONS=1` | يحذف `initialize.instructions` كليًّا من رد التهيئة. |
+| `--lazy` / `--no-warmup` / `--warmup` | `SHAMELA_WARMUP=0` أو `1` | يؤجّل تشغيل JVM وفهارس البحث حتى أول استدعاء أداة (الافتراضي `1` / إحماء استباقي بعد المصافحة). |
+| `--idle-timeout <ms>` | `SHAMELA_IDLE_TIMEOUT_MS` | يغلق عملية Java بعد خمولها بالمللي ثانية ويعيد تشغيلها تلقائيًّا عند الطلب التالي (الافتراضي `900000` = 15 دقيقة؛ `0` يُعطّله). |
+| — | `SHAMELA_JVM_ARGS` | رايات JVM إضافية مفصولة بمسافات تُمرَّر قبل `-cp` (مثل `-Xmx256m -XX:+UseSerialGC`). |
 | — | `SHAMELA_QUERY_LOG=1` أو `SHAMELA_LOG_QUERIES=1` | تسجيل اختياري محلي للاستعلامات فقط (معطَّل افتراضيًّا) في `~/.shamela-mcp/queries.jsonl` أو المسار المحدد بـ `SHAMELA_QUERY_LOG_PATH`؛ بلا أي إرسال للشبكة وبلا تسجيل لنصوص الصفحات. |
 
 ### الترحيل من v1.x إلى v2.0.0

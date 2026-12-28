@@ -51,7 +51,12 @@ async function main(): Promise<void> {
         {
             resolvePaths: resolveAll,
             db: createSqlJsDb(SQL_WASM_BINARY),
-            createHelper: (paths) => new JavaHelper({ paths }),
+            createHelper: (paths) =>
+                new JavaHelper({
+                    paths,
+                    jvmArgs: cliOptions.jvmArgs,
+                    idleTimeoutMs: cliOptions.idleTimeoutMs,
+                }),
             log: logInfo,
             skillDocs: {
                 skill: skillMain as string,
@@ -66,20 +71,35 @@ async function main(): Promise<void> {
     await server.connect(transport);
     const counts = countRegistered(server);
     logInfo(
-        `shamela-mcp v${VERSION} ready (${counts.tools} tools + ${counts.resources} resources registered, mode=${cliOptions.mode}${cliOptions.instructions ? "" : ", instructions=off"})`,
+        `shamela-mcp v${VERSION} ready (${counts.tools} tools + ${counts.resources} resources registered, mode=${cliOptions.mode}${cliOptions.instructions ? "" : ", instructions=off"}${cliOptions.warmup ? "" : ", warmup=lazy"})`,
     );
 
     // Cold-start fix (#14): warm the JVM + indexes right after the MCP
     // handshake (not on first tool call). Non-blocking — the handshake already
     // completed above, so a slow warm-up never trips the client's init timeout;
     // if it fails, the next tool call falls back to lazy init.
-    void backend
-        .get()
-        .then(() => logInfo("backend warmed (JVM + indexes ready)"))
-        .catch((e) => logInfo(`warm-up deferred to first call: ${formatErrorMessage(e)}`));
+    // Hosts that want zero idle JVM memory can pass --lazy / SHAMELA_WARMUP=0.
+    if (cliOptions.warmup) {
+        void backend
+            .get()
+            .then(() => logInfo("backend warmed (JVM + indexes ready)"))
+            .catch((e) => logInfo(`warm-up deferred to first call: ${formatErrorMessage(e)}`));
+    } else {
+        logInfo("warmup=lazy: deferring JVM + index startup until first tool call");
+    }
 
-    process.on("SIGTERM", () => backend.close());
-    process.on("SIGINT", () => backend.close());
+    let shuttingDown = false;
+    const shutdown = (): void => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        backend.close();
+        void server.close().catch(() => {});
+        process.stdin.unref?.();
+    };
+    process.on("SIGTERM", shutdown);
+    process.on("SIGINT", shutdown);
+    process.stdin.on("end", shutdown);
+    process.stdin.on("close", shutdown);
 }
 
 // Only run main() when this module is the process entry point (tsx, node dist/index.js).

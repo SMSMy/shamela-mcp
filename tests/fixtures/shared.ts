@@ -12,6 +12,7 @@ import * as path from "node:path";
 
 import { AyaIndexStore } from "../../src/server/ayaIndex/store.js";
 import { Catalog } from "../../src/server/catalog.js";
+import { parseCliOptions } from "../../src/server/cli.js";
 import type { ShamelaDb } from "../../src/server/db.js";
 import { JavaHelper } from "../../src/server/helper.js";
 import { PageStore } from "../../src/server/pages.js";
@@ -85,7 +86,8 @@ export async function getServiceStore(): Promise<ServiceStore> {
 export async function getHelper(): Promise<JavaHelper> {
     if (cachedHelper) return cachedHelper;
     const paths = await getPaths();
-    const helper = new JavaHelper({ paths });
+    const { jvmArgs } = parseCliOptions([], process.env, () => {});
+    const helper = new JavaHelper({ paths, jvmArgs });
     await helper.ready(30_000);
     cachedHelper = helper;
     return helper;

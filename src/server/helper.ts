@@ -17,7 +17,11 @@
  * captures it as logs).
  */
 
-import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import {
+    type ChildProcessWithoutNullStreams,
+    type SpawnOptionsWithoutStdio,
+    spawn,
+} from "node:child_process";
 
 import { messages } from "./i18n/index.js";
 import { randomUUID } from "node:crypto";
@@ -29,6 +33,7 @@ import type { ShamelaPaths } from "./paths.js";
 interface PendingRequest {
     resolve: (value: unknown) => void;
     reject: (err: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
     cmd: string;
 }
 
@@ -43,10 +48,21 @@ const RESTART_LIMIT = 1;
 
 export interface HelperConfig {
     paths: ShamelaPaths;
-    /** Extra JVM args (e.g. -Xmx512m). Passed before -cp. */
+    /** Extra JVM args (e.g. -Xmx256m). Passed before -cp. */
     jvmArgs?: string[];
+    /**
+     * Shut down an idle helper subprocess after this many milliseconds.
+     * Disabled when omitted or <= 0.
+     */
+    idleTimeoutMs?: number;
     /** Where to write helper's stderr. Defaults to process.stderr. */
     stderrSink?: NodeJS.WritableStream;
+    /** Internal hook for subprocess unit tests; defaults to node:child_process.spawn. */
+    spawnProcess?: (
+        command: string,
+        args: readonly string[],
+        options: SpawnOptionsWithoutStdio,
+    ) => ChildProcessWithoutNullStreams;
 }
 
 export class HelperError extends Error {
@@ -93,6 +109,9 @@ export class JavaHelper extends EventEmitter implements Helper {
     private startupFailure: string | null = null;
     private dead = false;
     private starting: Promise<void> | null = null;
+    private expectedExits = new WeakSet<ChildProcessWithoutNullStreams>();
+    private idleTimer: ReturnType<typeof setTimeout> | null = null;
+    private activeRequests = 0;
 
     constructor(config: HelperConfig) {
         super();
@@ -129,15 +148,19 @@ export class JavaHelper extends EventEmitter implements Helper {
                 paths.installRoot,
             ];
             try {
-                const child = spawn(paths.jre, args, {
+                const spawner = this.config.spawnProcess ?? spawn;
+                const child = spawner(paths.jre, args, {
                     stdio: ["pipe", "pipe", "pipe"],
                     windowsHide: true,
                 });
                 this.child = child;
                 this.buffer = "";
+                this.startupFailure = null;
 
                 child.stdout.setEncoding("utf8");
-                child.stdout.on("data", (chunk: string) => this.handleStdout(chunk));
+                child.stdout.on("data", (chunk: string) => {
+                    if (this.child === child) this.handleStdout(chunk);
+                });
 
                 const sink = this.config.stderrSink ?? process.stderr;
                 child.stderr.setEncoding("utf8");
@@ -146,15 +169,20 @@ export class JavaHelper extends EventEmitter implements Helper {
                     // A JVM too old to load our classes says so here and then
                     // exits with a bare code 1. Catch the sentence so the exit
                     // can be explained rather than merely reported.
-                    if (chunk.includes("UnsupportedClassVersionError")) {
+                    if (this.child === child && chunk.includes("UnsupportedClassVersionError")) {
                         this.startupFailure = messages().startup.javaTooOld;
                     }
                 });
 
                 child.once("error", (err) => {
+                    if (this.child === child) {
+                        this.child = null;
+                        this.clearIdleTimer();
+                        this.rejectAllPending(err as Error);
+                    }
                     reject(err);
                 });
-                child.once("exit", (code, signal) => this.handleExit(code, signal));
+                child.once("exit", (code, signal) => this.handleExit(child, code, signal));
 
                 // Helper signals readiness by emitting a single "ready" line on stdout.
                 // We treat the first response we get from a subsequent ping as ready,
@@ -217,6 +245,7 @@ export class JavaHelper extends EventEmitter implements Helper {
             return;
         }
         this.pending.delete(parsed.id);
+        clearTimeout(pending.timer);
         if (parsed.ok) {
             pending.resolve(parsed.data ?? null);
         } else {
@@ -226,11 +255,81 @@ export class JavaHelper extends EventEmitter implements Helper {
         }
     }
 
-    private handleExit(code: number | null, signal: NodeJS.Signals | null): void {
+    private clearIdleTimer(): void {
+        if (this.idleTimer !== null) {
+            clearTimeout(this.idleTimer);
+            this.idleTimer = null;
+        }
+    }
+
+    private rejectAllPending(err: Error): void {
+        for (const pending of this.pending.values()) {
+            clearTimeout(pending.timer);
+            pending.reject(err);
+        }
+        this.pending.clear();
+    }
+
+    private scheduleIdleShutdown(): void {
+        this.clearIdleTimer();
+        const timeoutMs = this.config.idleTimeoutMs;
+        if (!timeoutMs || timeoutMs <= 0) return;
+        if (
+            !this.child ||
+            this.child.killed ||
+            this.activeRequests > 0 ||
+            this.pending.size > 0 ||
+            this.starting !== null
+        ) {
+            return;
+        }
+        this.idleTimer = setTimeout(() => {
+            this.idleTimer = null;
+            this.shutdownIdleChild();
+        }, timeoutMs);
+        this.idleTimer.unref?.();
+    }
+
+    private shutdownIdleChild(): void {
+        if (this.activeRequests > 0 || this.pending.size > 0 || this.starting !== null) {
+            return;
+        }
         const child = this.child;
+        if (!child) return;
+        this.expectedExits.add(child);
         this.child = null;
+        this.buffer = "";
+        try {
+            child.stdin.end();
+        } catch {
+            /* ignore */
+        }
+        const killTimer = setTimeout(() => {
+            if (child.exitCode === null && child.signalCode === null && !child.killed) {
+                try {
+                    child.kill();
+                } catch {
+                    /* ignore */
+                }
+            }
+        }, 200);
+        killTimer.unref?.();
+        child.once("exit", () => clearTimeout(killTimer));
+        this.emit("idle-shutdown");
+    }
+
+    private handleExit(
+        exitedChild: ChildProcessWithoutNullStreams,
+        code: number | null,
+        signal: NodeJS.Signals | null,
+    ): void {
+        const isCurrent = this.child === exitedChild;
+        if (isCurrent) {
+            this.child = null;
+            this.clearIdleTimer();
+        }
         const reason = signal ? `signal=${signal}` : `code=${code}`;
-        const isExpected = child?.killed ?? false;
+        const isExpected = this.expectedExits.has(exitedChild) || exitedChild.killed;
 
         if (!isExpected) {
             this.crashCount += 1;
@@ -239,6 +338,10 @@ export class JavaHelper extends EventEmitter implements Helper {
                 this.dead = true;
             }
         }
+
+        // Ignore a late exit from a superseded child so it never rejects the
+        // newer subprocess's in-flight requests.
+        if (!isCurrent) return;
 
         // Reject all pending requests so callers don't hang. If Java told us why
         // it was quitting, pass that on instead of the generic message — the
@@ -252,51 +355,59 @@ export class JavaHelper extends EventEmitter implements Helper {
                       ? messages().startup.helperExitedFinal(reason)
                       : messages().startup.helperExitedRetry(reason),
               );
-        for (const pending of this.pending.values()) {
-            pending.reject(err);
-        }
-        this.pending.clear();
+        this.rejectAllPending(err);
     }
 
     /** Send a command and wait for a response. */
     async request<T = unknown>(cmd: string, args: unknown = {}, timeoutMs = 60_000): Promise<T> {
-        await this.start();
-        const child = this.child;
-        if (!child || child.killed) {
-            throw new HelperError("HELPER_DEAD", messages().startup.helperDead);
-        }
+        this.clearIdleTimer();
+        this.activeRequests += 1;
+        try {
+            await this.start();
+            const child = this.child;
+            if (!child || child.killed) {
+                throw new HelperError("HELPER_DEAD", messages().startup.helperDead);
+            }
 
-        const id = randomUUID();
-        const payload = JSON.stringify({ id, cmd, args }) + "\n";
+            const id = randomUUID();
+            const payload = JSON.stringify({ id, cmd, args }) + "\n";
 
-        return new Promise<T>((resolve, reject) => {
-            this.pending.set(id, {
-                resolve: (v) => resolve(v as T),
-                reject,
-                cmd,
-            });
-            const timer = setTimeout(() => {
-                if (this.pending.delete(id)) {
-                    reject(
-                        new HelperError(
-                            "HELPER_TIMEOUT",
-                            messages().startup.helperTimeout(cmd, timeoutMs),
-                        ),
-                    );
-                }
-            }, timeoutMs);
-            // Ensure timer doesn't keep the process alive past server shutdown.
-            timer.unref?.();
-
-            child.stdin.write(payload, (err) => {
-                if (err) {
+            return await new Promise<T>((resolve, reject) => {
+                const timer = setTimeout(() => {
                     if (this.pending.delete(id)) {
-                        clearTimeout(timer);
-                        reject(new HelperError("HELPER_WRITE_ERROR", err.message));
+                        reject(
+                            new HelperError(
+                                "HELPER_TIMEOUT",
+                                messages().startup.helperTimeout(cmd, timeoutMs),
+                            ),
+                        );
                     }
-                }
+                }, timeoutMs);
+                // Ensure timer doesn't keep the process alive past server shutdown.
+                timer.unref?.();
+
+                this.pending.set(id, {
+                    resolve: (v) => resolve(v as T),
+                    reject,
+                    timer,
+                    cmd,
+                });
+
+                child.stdin.write(payload, (err) => {
+                    if (err) {
+                        if (this.pending.delete(id)) {
+                            clearTimeout(timer);
+                            reject(new HelperError("HELPER_WRITE_ERROR", err.message));
+                        }
+                    }
+                });
             });
-        });
+        } finally {
+            this.activeRequests -= 1;
+            if (this.activeRequests === 0 && this.pending.size === 0) {
+                this.scheduleIdleShutdown();
+            }
+        }
     }
 
     /** Ping the helper; resolves with the helper's metadata. */
@@ -311,16 +422,37 @@ export class JavaHelper extends EventEmitter implements Helper {
 
     /** Stop the helper subprocess. */
     async close(): Promise<void> {
+        this.clearIdleTimer();
         const child = this.child;
         if (!child) return;
+        this.expectedExits.add(child);
         this.child = null;
+        this.buffer = "";
+        if (this.pending.size > 0) {
+            this.rejectAllPending(new HelperError("HELPER_DIED", messages().startup.helperDead));
+        }
         try {
             child.stdin.end();
         } catch {
             /* ignore */
         }
         // Give the helper a moment to flush stdout, then kill if needed.
-        await new Promise((r) => setTimeout(r, 100));
-        if (!child.killed) child.kill();
+        if (child.exitCode === null && child.signalCode === null) {
+            await new Promise<void>((resolve) => {
+                const timer = setTimeout(resolve, 100);
+                timer.unref?.();
+                child.once("exit", () => {
+                    clearTimeout(timer);
+                    resolve();
+                });
+            });
+        }
+        if (child.exitCode === null && child.signalCode === null && !child.killed) {
+            try {
+                child.kill();
+            } catch {
+                /* ignore */
+            }
+        }
     }
 }

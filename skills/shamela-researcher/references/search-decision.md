@@ -1,7 +1,7 @@
-# قواعد اتخاذ القرار في البحث (shamela-researcher) — v2.0.0
+# قواعد اتخاذ القرار في البحث (shamela-researcher) — v2.0.1
 
 هذا الملف ليس مرجعاً — بل تعليمات تُنفَّذ. كل قاعدة مكتوبة بصيغة أمر.
-(محدَّث لـ v2.0.0: 21 أداة بعد توحيد أدوات البحث والقراءة والفهارس والقرآن والتفسير والحديث في ثماني أدوات موحَّدة: shamela_search، shamela_read، shamela_find، shamela_list_books، shamela_get_book، shamela_quran، shamela_tafsir، shamela_hadith — أُضيفت أقسام ١٢–١٣ في v1.3.0، وأداة shamela_skill في v1.4.0.)
+(محدَّث لـ v2.0.1: 21 أداة بعد توحيد أدوات البحث والقراءة والفهارس والقرآن والتفسير والحديث في ثماني أدوات موحَّدة: shamela_search، shamela_read، shamela_find، shamela_list_books، shamela_get_book، shamela_quran، shamela_tafsir، shamela_hadith — أُضيفت أقسام ١٢–١٣ في v1.3.0، وأداة shamela_skill في v1.4.0.)
 
 ## ١. كفاءة الـ Tokens — متى تضيّق ومتى توسّع؟
 

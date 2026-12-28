@@ -33,7 +33,13 @@ export {
     LEGACY_TOOL_ALIASES,
     type LegacyToolAlias,
 } from "./register.js";
-export { parseCliOptions, type ParsedCliOptions, type ServerMode, type ServerOptions } from "./cli.js";
+export {
+    DEFAULT_IDLE_TIMEOUT_MS,
+    parseCliOptions,
+    type ParsedCliOptions,
+    type ServerMode,
+    type ServerOptions,
+} from "./cli.js";
 
 // --- The environment a host injects -----------------------------------------
 

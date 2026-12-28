@@ -145,7 +145,14 @@ export async function createBackend(deps: ShamelaDeps): Promise<Backend> {
     log(`engine:       generation ${paths.engineGeneration}`);
 
     const h = deps.createHelper(paths);
-    await h.ready((deps.readyTimeoutMs ?? (() => readyTimeoutMs(log)))());
+    try {
+        await h.ready((deps.readyTimeoutMs ?? (() => readyTimeoutMs(log)))());
+    } catch (err) {
+        void h.close();
+        pages.close();
+        services.close();
+        throw err;
+    }
     const ayaIndex = new AyaIndexStore(paths.database, pages);
     return { helper: h, catalog, pages, services, ayaIndex, paths };
 }
@@ -189,11 +196,26 @@ export function createBackendProvider(deps: ShamelaDeps): BackendProvider {
     let backendPromise: Promise<Backend> | null = null;
     let backendRef: Backend | null = null; // resolved reference for close()
     let freshness: CatalogFreshness | null = null;
+    let closed = false;
+
+    const closeBackend = (b: Backend): void => {
+        void b.helper.close();
+        b.pages.close();
+        b.services.close();
+    };
 
     const get = async (): Promise<Backend> => {
+        if (closed) {
+            throw new Error("Backend provider is closed");
+        }
         if (!backendPromise) {
             backendPromise = createBackend(deps).then(
                 (b) => {
+                    if (closed) {
+                        backendPromise = null;
+                        closeBackend(b);
+                        throw new Error("Backend provider closed during initialization");
+                    }
                     backendRef = b;
                     return b;
                 },
@@ -204,6 +226,9 @@ export function createBackendProvider(deps: ShamelaDeps): BackendProvider {
             );
         }
         const b = await backendPromise;
+        if (closed) {
+            throw new Error("Backend provider is closed");
+        }
 
         // The library can change while the session is open — the user goes and
         // downloads the book we just recommended. Check here, at the single
@@ -217,6 +242,9 @@ export function createBackendProvider(deps: ShamelaDeps): BackendProvider {
             });
         }
         const catalog = await freshness.ensureFresh(b.catalog);
+        if (closed) {
+            throw new Error("Backend provider is closed");
+        }
         if (catalog === b.catalog) return b;
 
         // Cached SQLite handles hold a byte image of files Shamela may have
@@ -239,6 +267,10 @@ export function createBackendProvider(deps: ShamelaDeps): BackendProvider {
             }
         }
         const refreshed: Backend = { ...b, catalog };
+        if (closed) {
+            closeBackend(refreshed);
+            throw new Error("Backend provider is closed");
+        }
         backendRef = refreshed;
         backendPromise = Promise.resolve(refreshed);
         return refreshed;
@@ -248,9 +280,12 @@ export function createBackendProvider(deps: ShamelaDeps): BackendProvider {
         get,
         partial: (startupError: unknown) => createPartialBackend(deps, startupError),
         close: () => {
-            void backendRef?.helper.close();
-            backendRef?.pages.close();
-            backendRef?.services.close();
+            if (closed) return;
+            closed = true;
+            const b = backendRef;
+            backendRef = null;
+            backendPromise = null;
+            if (b) closeBackend(b);
         },
     };
 }
