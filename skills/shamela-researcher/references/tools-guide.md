@@ -1,4 +1,4 @@
-# دليل الأدوات (shamela-researcher) — v2.0.0
+# دليل الأدوات (shamela-researcher) — v2.0.1
 
 الدليل الكامل لأدوات المكتبة الشاملة الـ21 — بادئة الأسماء حسب مضيفك (OpenClaw/OpenCode/Claude Desktop: `shamela_*`، DSH: `mcp__shamela__shamela_*`).
 (وُحِّدت أوضاع البحث والقراءة والفهارس والقرآن والتفسير والحديث في ثماني أدوات بلا تداخل: `shamela_search`، `shamela_read`، `shamela_find`، `shamela_list_books`، `shamela_get_book`، `shamela_quran`، `shamela_tafsir`، `shamela_hadith`.)

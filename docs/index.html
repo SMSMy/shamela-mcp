@@ -878,7 +878,10 @@ pre code {
   gap: 24px;
 }
 @media (min-width: 768px) {
-  .modes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .modes-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .mode-item {
   display: flex;
@@ -2257,7 +2260,7 @@ html[data-hashiya="off"] [data-hashiya-box] { display: none !important; }
       <div class="hero-meta meta-row">
         <div class="pill">
           <span class="lang-ar" lang="ar">إصدار</span><span class="lang-en" lang="en">Version</span>
-          <div class="mv"><span class="lat">2.0.0</span></div>
+          <div class="mv"><span class="lat">2.0.1</span></div>
         </div>
         <span class="meta-dot" aria-hidden="true">·</span>
         <span class="meta-muted"><span class="lang-ar" lang="ar">21 أداة MCP موحّدة</span><span class="lang-en" lang="en">21 unified MCP tools</span></span>
@@ -2436,7 +2439,7 @@ openclaw mcp reload</code></pre>
         </div>
 
         <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" class="tab-panel" hidden>
-          <p><span class="lang-ar" lang="ar">نزّل shamela-mcp-2.0.0.mcpb من صفحة الإصدارات وافتحه لتثبيته في Claude Desktop، أو أضف الإدخال التالي يدويًا إلى claude_desktop_config.json.</span><span class="lang-en" lang="en">Download shamela-mcp-2.0.0.mcpb from Releases and open it to install in Claude Desktop, or add the following entry manually to claude_desktop_config.json.</span></p>
+          <p><span class="lang-ar" lang="ar">نزّل shamela-mcp-2.0.1.mcpb من صفحة الإصدارات وافتحه لتثبيته في Claude Desktop، أو أضف الإدخال التالي يدويًا إلى claude_desktop_config.json.</span><span class="lang-en" lang="en">Download shamela-mcp-2.0.1.mcpb from Releases and open it to install in Claude Desktop, or add the following entry manually to claude_desktop_config.json.</span></p>
           <div class="code-shell">
   <div class="code-shell-head">
     <span class="code-shell-title" dir="ltr">claude_desktop_config.json</span>
@@ -2461,7 +2464,7 @@ openclaw mcp reload</code></pre>
       <div class="modes-block">
         <div class="section-head flush">
           <h3 class="headline-md"><span class="lang-ar" lang="ar">الأوضاع والخيارات</span><span class="lang-en" lang="en">Modes and flags</span></h3>
-          <p class="body-text"><span class="lang-ar" lang="ar">الافتراضي full هو الأفضل لأغلب الوكلاء؛ الخياران التاليان لمن يحتاج سطحًا أصغر أو منع حقن تعليمات التهيئة.</span><span class="lang-en" lang="en">The default full mode suits most agents; the two options below are for hosts that need a smaller surface or no injected instructions.</span></p>
+          <p class="body-text"><span class="lang-ar" lang="ar">الافتراضي full هو الأفضل لأغلب الوكلاء؛ الخيارات التالية لمن يحتاج سطحًا أصغر أو منع حقن تعليمات التهيئة أو تقليص استهلاك الذاكرة.</span><span class="lang-en" lang="en">The default full mode suits most agents; the options below are for hosts that need a smaller surface, no injected instructions, or lower idle memory.</span></p>
         </div>
         <div class="modes-grid">
           <article class="mode-item">
@@ -2475,6 +2478,10 @@ openclaw mcp reload</code></pre>
           <article class="mode-item">
             <h3><code dir="ltr">--no-instructions</code></h3>
             <p><span class="lang-ar" lang="ar">يحذف initialize.instructions كليًّا للمتقدّمين الذين يديرون التعليمات خارجيًا. بديل البيئة: SHAMELA_NO_INSTRUCTIONS=1.</span><span class="lang-en" lang="en">Omits initialize.instructions entirely for advanced hosts that manage instructions elsewhere. Env alternative: SHAMELA_NO_INSTRUCTIONS=1.</span></p>
+          </article>
+          <article class="mode-item">
+            <h3><code dir="ltr">--lazy</code> · <code dir="ltr">--idle-timeout</code></h3>
+            <p><span class="lang-ar" lang="ar">يؤجّل --lazy إقلاع JVM حتى أول استدعاء، ويُغلق --idle-timeout (أو SHAMELA_IDLE_TIMEOUT_MS، افتراضيًا 15 دقيقة و0 للتعطيل) JVM عند الخمول، مع دعم SHAMELA_JVM_ARGS لضبط الذاكرة.</span><span class="lang-en" lang="en">--lazy defers JVM startup until the first call, --idle-timeout (or SHAMELA_IDLE_TIMEOUT_MS, default 15 min, 0 to disable) shuts down an idle JVM, and SHAMELA_JVM_ARGS passes extra JVM flags.</span></p>
           </article>
         </div>
       </div>
@@ -2999,7 +3006,7 @@ openclaw mcp reload</code></pre>
           <span class="visually-hidden" id="lbl-health-json"><span class="lang-ar" lang="ar">مثال استجابة shamela_health</span><span class="lang-en" lang="en">Sample shamela_health response</span></span>
           <pre class="health-pre" tabindex="0" role="region" aria-labelledby="lbl-health-json"><code id="health-json">{
   &quot;status&quot;: &quot;ok&quot;,
-  &quot;server_version&quot;: &quot;2.0.0&quot;,
+  &quot;server_version&quot;: &quot;2.0.1&quot;,
   &quot;catalog_books&quot;: 7420,
   &quot;downloaded_books&quot;: 4180,
   &quot;catalog_authors&quot;: 3180
@@ -3259,7 +3266,7 @@ openclaw mcp reload</code></pre>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-note"><span class="lang-ar" lang="ar">shamela-mcp — بحث ودراسة في المكتبة الشاملة ٤ · ترخيص MIT · إصدار 2.0.0. عدد الكتب والمؤلفين يخص جهازك؛ شغّل shamela_health لأرقام اللحظة.</span><span class="lang-en" lang="en">shamela-mcp — search and study in Maktabah al-Shamela 4 · MIT license · version 2.0.0. Book and author counts belong to your machine; call shamela_health for current numbers.</span></p>
+      <p class="footer-note"><span class="lang-ar" lang="ar">shamela-mcp — بحث ودراسة في المكتبة الشاملة ٤ · ترخيص MIT · إصدار 2.0.1. عدد الكتب والمؤلفين يخص جهازك؛ شغّل shamela_health لأرقام اللحظة.</span><span class="lang-en" lang="en">shamela-mcp — search and study in Maktabah al-Shamela 4 · MIT license · version 2.0.1. Book and author counts belong to your machine; call shamela_health for current numbers.</span></p>
       <div class="footer-links">
         <a href="https://github.com/SMSMy/shamela-mcp" dir="ltr" rel="noopener">GitHub</a>
         <a href="https://github.com/alhoqbani/shamela-mcp" dir="ltr" rel="noopener">Upstream</a>

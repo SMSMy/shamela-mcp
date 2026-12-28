@@ -1,6 +1,6 @@
 {
   "name": "shamela-mcp",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "MCPB (MCP Bundle) for searching and studying a local Maktabah al-Shamela 4 install from any MCP-capable AI assistant. 21 read-only tools.",
   "author": {
     "name": "h.alhoqbani",
